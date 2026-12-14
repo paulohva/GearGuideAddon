@@ -1,0 +1,84 @@
+# Changelog
+
+All notable changes to Well Geared (called GearGuide before 1.3.0) are listed here.
+
+## 1.3.0
+
+- First release on CurseForge.
+- New name: **Well Geared**. The command is `/wellgeared` (`/gearguide` still works); the folder is `WellGeared`.
+  Settings start fresh: choose the spec again if you had picked one by hand, and open the bank once.
+- New logo: a plate helm with a green upgrade arrow, in the addon list, the window, the minimap button and the
+  minimap's addon menu.
+- Shorter notes in the window: the end of the Upgrades tab now says only when the lists were last checked, and
+  the enchant and consumable notes talk about the spec's list.
+
+## 1.2.2
+
+- Upgrades tab: a new first section, "Tier 0 and 0.5 sets", from level 58. It lists every piece of your class's
+  Tier 0.5 set that you don't have yet, even when it adds nothing over what you wear. Each piece says which part
+  of the chain gives it and which Tier 0 piece it takes: green when you have it, red with the boss, dungeon and
+  bind when you don't (and the auction price for the ones that bind when equipped).
+- Each Tier 0.5 piece can be hidden with the button on its row (saved per character); "Show the hidden pieces"
+  lists them again.
+- The class's Tier 0 pieces show only in that section, no longer in the dungeon and auction house sections too.
+- Upgrades tab: two-handed weapons count apart from one-hand weapons, in every section (dungeons, vendor and
+  reputation, auction house): a staff that beats your dagger and off hand now shows next to the best daggers,
+  marked "Two-hand".
+- The two-handed weapons of the class's other specs with the same role are checked too (a Frost mage's list has
+  only dagger and off hand; Arcane's staff now shows when it beats them).
+- `/gearguide porque <item>`: also says what the auction house search did with the item (seen when and for how
+  much, and whether it made the search or why it was left out); a two-hander is compared with main and off hand.
+
+## 1.2.1
+
+- Upgrades tab: while the lists load and the auction house is searched, the whole tab shows one loading panel
+  with the progress of both; then every section shows at once.
+
+## 1.2.0
+
+- Upgrades tab: the lists no longer keep changing while you read them. Each group (dungeons, Tier 0.5, vendor
+  and reputation, world, raids) shows once all its items came from the game, with a "Loading" line meanwhile.
+- Auction house section: blue or better items only. The search starts once the lists above have loaded, shows
+  how far it got, and its list shows once, when it's done. It no longer starts over in a loop, and no longer
+  makes items flicker in the lists above.
+- Reputation items: the source line is green when you have the standing the item needs and red when not, with
+  your standing. The Steamwheedle items name the town's own faction (Ratchet, Booty Bay, Gadgetzan, Everlook,
+  Powderfuse), and their sellers were checked.
+- Whirlwind weapons: the whole warrior chain, who gives it and where (The Islander with Klannoc Macleod on Fray
+  Island, then Bath'rah the Windwatcher in the Alterac Mountains).
+- Where to look: a dungeon's set is named only to the classes it is for.
+- The PvP items box is now a small box at the top right of the window, on the Upgrades tab.
+- `/gearguide diag`: redraws, items that arrived and the auction house search, to find what keeps the window busy.
+
+## 1.1.0
+
+- Upgrades tab: a new "On the auction house" section, with Auctionator. It shows the best item per slot that
+  Auctionator saw for sale in the last 7 days, green or better and usable at your level, with its price and
+  when it was seen. Random suffix items ("of the Bear") count with their own stats.
+- Items of the lists that Auctionator saw on the auction house show their price.
+
+## 1.0.2
+
+- Caster items (Intellect, Spirit, spell damage, healing) are no longer suggested to specs that use none
+  of these, such as a warrior: before, cloth caster gloves with 1% hit showed up as an upgrade.
+  `/gearguide porque` says why such an item is left out.
+
+## 1.0.1
+
+- In the game's AddOns list it's under the "Zul's Toolkit" category and, with Zul's Toolkit installed,
+  listed inside Zul's Toolkit (as Spoken's modules are). It still works on its own, without the toolkit.
+
+## 1.0.0
+
+- First release: a gear guide for WoW: Forever, for the spec you play (from your talents, or chosen).
+- Gear: items in your bags and bank that beat what you wear, and each worn slot with its enchant (a check
+  when it is the ideal one, otherwise what it has and the best one).
+- Upgrades: better items for each slot and where to get them, grouped by source (dungeons and PvP, the
+  Tier 0.5 set, vendor, reputation, quest and profession, auction house, raids), with a box for PvP items.
+  Items for your level while levelling; the spec's realistic, pre-raid and raid lists at 60.
+- Enchants and consumables, best and low cost, with how many you have.
+- Professions: the skill, where the recipe comes from and the reagents of crafted items and enchants, and
+  the enchant scrolls sold ready.
+- With Auctionator: auction prices of reagents, scrolls, armor kits and consumables.
+- `/gearguide porque <item>` (`why`): why an item is or isn't on the upgrades list.
+- Minimap button; English and PortuguÃªs (Brasil).

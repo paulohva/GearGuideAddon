@@ -1,0 +1,62 @@
+# Well Geared
+
+*Part of [Zul's Toolkit](https://www.curseforge.com/wow/addons/zuls-toolkit), a set of small quality-of-life addons.*
+
+A gear guide for **WoW: Forever**, for the spec you play (DPS, healing or tank). It reads what you wear,
+what is in your bags and bank, your class, level and talents, and shows:
+
+- **Gear (`/wellgeared`):** items in your bags and bank that beat what you wear, with the gain and the stat
+  changes (only when there is one); then what you wear, slot by slot, with the best enchant where it is missing or
+  can do better: what is there now, the best one, its auction price when it is an item, and how to get it.
+- **Upgrades:** from level 58, the Tier 0 and 0.5 sets first: every Tier 0.5 piece you don't have yet, the part
+  of the quest chain that gives it and the Tier 0 piece it takes (green when you have it, red with where it drops);
+  each piece can be hidden with the button on its row. Then better items for each slot and where to get them, by
+  kind of source: dungeons and PvP, vendor, reputation, quest and profession, the auction house, and raids. A box turns PvP items
+  on or off. While levelling it shows items for your level; at 60, the spec's realistic, pre-raid and raid
+  lists. Items Auctionator saw on your auction house show their price, and an "On the auction house" section
+  lists the best item per slot for sale in the last 7 days (blue or better, usable at your level).
+  While levelling, where to look (Forever's new dungeons and reputations) comes at the end.
+- **Enchants:** for each slot, the best enchant and a low-cost one, with what it does and how to get it: the
+  Enchanting skill, where the formula comes from, the reagents and their cost, and the ready scroll's auction price.
+- **Crafted items** (upgrades): the profession and skill, where the recipe comes from, and the reagents with their
+  cost (with Auctionator).
+- **Consumables:** flasks, elixirs, food, weapon oils and potions, as **best** and **low cost**, only the ones
+  your level can use, with a check and how many you have, and your auction house price (with Auctionator).
+
+The spec comes from your talents; choose another one with the button at the top or `/wellgeared spec`.
+Hit (and Defense for tanks) is counted against the cap: same-level mobs while levelling, raid bosses at 60.
+
+All data is about WoW: Forever only, with the date it was last checked. The stat weights are the addon's own
+estimate from each spec's stat priority.
+
+## Commands
+
+- `/wellgeared`: open or close (also from the minimap's addon menu)
+- `/wellgeared melhorias` | `upgrades`, `encantamentos` | `enchants`, `consumiveis` | `consumables`
+- `/wellgeared spec [name|auto]`: choose the spec, or follow the talents
+- `/wellgeared stats [item link]`: what the addon reads from an item (all worn items without a link)
+- `/wellgeared porque` | `why` `<item number or link>`: why an item is or isn't on the upgrades list
+- `/wellgeared verificar` | `verify`: checks every item and spell number in the data against the game
+- `/wellgeared minimap`: show or hide the minimap button (click: gear, right-click: upgrades, drag to move)
+- `/wellgeared idioma` | `language` `pt` | `en` | `auto`
+
+## Prices
+
+With [Auctionator](https://www.curseforge.com/wow/addons/auctionator) installed, the addon shows the prices
+of your own auction house: consumables, enchant scrolls, armor kits, the reagents of crafted items and
+enchants, and gear for sale (the auction house section needs an auction house scan in Auctionator).
+
+## Install
+
+- With the CurseForge app: search for **Well Geared** ([project page](https://www.curseforge.com/projects/1874953)).
+- By hand: extract the `WellGeared` folder of the release zip into `World of Warcraft\_forever_\Interface\AddOns\`.
+
+It was called GearGuide before 1.3.0: remove the old `GearGuide` folder.
+
+## Languages
+
+English and Português (Brasil). Well Geared follows the game's language; `/wellgeared language` chooses another.
+
+## License
+
+[MIT](LICENSE)

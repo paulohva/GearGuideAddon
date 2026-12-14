@@ -1,0 +1,27 @@
+## Interface: 16001
+## OptionalDeps: Auctionator
+## Title: Well Geared
+## Notes: Gear for your spec: better items in your bags and bank, upgrades and where to get them, enchants and consumables (best and low cost). /wellgeared
+## Notes-ptBR: Equipamento para a sua especialização: itens melhores nas bolsas e no banco, melhorias e onde achar, encantamentos e consumíveis (ótimo e baixo custo). /wellgeared
+## Author: zul_moletom
+## Version: @project-version@
+## X-License: MIT
+## X-Website: https://github.com/paulohva/GearGuideAddon
+## X-Curse-Project-ID: 1874953
+## Category: Zul's Toolkit
+## Group: ZulsToolkit
+## SavedVariables: WellGearedDB
+## IconTexture: Interface\AddOns\WellGeared\Media\Icon
+
+Locale.lua
+Data.lua
+Items.lua
+Leveling.lua
+Recipes.lua
+Reps.lua
+T05.lua
+Core.lua
+Score.lua
+Prices.lua
+Auction.lua
+UI.lua
