@@ -9,7 +9,8 @@ local ADDON_NAME, ns = ...
 do
 	local GetMetadata = (C_AddOns and C_AddOns.GetAddOnMetadata) or GetAddOnMetadata
 	local version = GetMetadata and GetMetadata(ADDON_NAME, "Version")
-	ns.VERSION = (version and not version:find("project%-version")) and version or "dev"
+	-- nil when the .toc has no real version (then the window title shows the name alone)
+	ns.VERSION = (version and version:find("^%d")) and version or nil
 end
 local D = ns.Data
 local T = ns.T

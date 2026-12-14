@@ -2,6 +2,10 @@
 
 All notable changes to Well Geared (called GearGuide before 1.3.0) are listed here.
 
+## 1.3.1
+
+- The window title shows the addon's version.
+
 ## 1.3.0
 
 - First release on CurseForge.

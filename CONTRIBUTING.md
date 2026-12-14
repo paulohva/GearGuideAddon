@@ -53,10 +53,11 @@ quick fix.
 
 ## Releasing (maintainers)
 
-1. In the release pull request, move the *Unreleased* changelog entries under a new `## X.Y.Z` heading.
+1. In the release pull request, move the *Unreleased* changelog entries under a new `## X.Y.Z` heading
+   and set `## Version: X.Y.Z` in `WellGeared.toc` (the window title shows it; the release stops if
+   the two differ).
 2. Merging it runs `.github/workflows/release.yml`: it builds `WellGeared-vX.Y.Z.zip`
-   (without the files listed under `ignore` in `.pkgmeta`, and with `@project-version@` in the `.toc`
-   replaced by the version), creates the GitHub release `vX.Y.Z` and uploads the zip to CurseForge (the
+   (without the files listed under `ignore` in `.pkgmeta`), creates the GitHub release `vX.Y.Z` and uploads the zip to CurseForge (the
    project in the `.toc`'s `X-Curse-Project-ID`, with the repository's secret `CF_API_KEY`).
 
 By contributing, you agree that your contributions are licensed under the project's

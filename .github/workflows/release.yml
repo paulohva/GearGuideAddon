@@ -49,8 +49,13 @@ jobs:
           # this version's section only, headed "## vX.Y.Z" (the CurseForge notes style of this addon)
           awk -v head="## $VERSION" '$0 == head { on = 1; print "## v" substr(head, 4); next } on && /^## / { exit } on' CHANGELOG.md > "$RUNNER_TEMP/notes.md"
           cat "$RUNNER_TEMP/notes.md"
-          # the version in the game without the tag's "v" (as in the zips made by hand)
-          sed -i "s/@project-version@/$VERSION/g" WellGeared.toc
+          # the .toc carries the version itself (the game shows it in the window title): it must be
+          # the changelog's, without the tag's "v"
+          toc=$(sed -nE 's/^## Version:[[:space:]]*([^[:space:]]+).*/\1/p' WellGeared.toc)
+          if [ "$toc" != "$VERSION" ]; then
+            echo "WellGeared.toc says Version $toc, CHANGELOG.md says $VERSION: make them the same."
+            exit 1
+          fi
 
       # The zip only (no CF_API_KEY / GITHUB_OAUTH here: the uploads are ours, below; the
       # packager would turn the spaces of the CurseForge display name into underscores).

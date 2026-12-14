@@ -811,7 +811,7 @@ local function Create()
 	if window.SetPortraitToAsset and pcall(window.SetPortraitToAsset, window, MEDIA .. "Portrait") then window.hasPortrait = true
 	elseif ButtonFrameTemplate_HidePortrait then pcall(ButtonFrameTemplate_HidePortrait, window) end
 	if ButtonFrameTemplate_HideButtonBar then pcall(ButtonFrameTemplate_HideButtonBar, window) end
-	if window.SetTitle then window:SetTitle("Well Geared " .. ns.VERSION) end
+	if window.SetTitle then window:SetTitle(ns.VERSION and ("Well Geared " .. ns.VERSION) or "Well Geared") end
 	tinsert(UISpecialFrames, "WellGearedFrame")
 	-- the X hides the window itself (the template's goes through HideUIPanel, which combat can block)
 	local close = window.CloseButton or _G["WellGearedFrameCloseButton"]
