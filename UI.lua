@@ -958,6 +958,7 @@ function ns.SetMinimapShown(shown)
 	ns.DB().settings.minimapHidden = not shown
 	if shown then BuildMinimap() end
 	if minimapButton then minimapButton:SetShown(shown) end
+	if ns.OnOptionsChanged then ns.OnOptionsChanged() end
 end
 
 ns.OnReady(function()
@@ -1095,6 +1096,7 @@ local COMMAND = {
 	minimap = "minimap", minimapa = "minimap",
 	porque = "why", ["porquê"] = "why", why = "why",
 	diag = "diag",
+	opcoes = "options", ["opções"] = "options", options = "options", config = "options",
 }
 
 SlashCmdList.WELLGEARED = function(msg)
@@ -1146,6 +1148,11 @@ SlashCmdList.WELLGEARED = function(msg)
 		local d = ns.debug
 		print(string.format("Well Geared diag: %d redraws, %d items arrived (%d without redraw), auction: %d searches, %d candidates, %d waiting, %d in the list",
 			d.redraws, d.arrived, d.arrivedSkipped, d.ahBuilds or 0, d.ahCandidates or 0, d.ahWaiting or 0, d.ahResults or 0))
+	elseif cmd == "options" then
+		if not ns.OpenOptions() then
+			print(T("Well Geared: este cliente não tem painel de opções para addons; use /wellgeared minimap e /wellgeared idioma.",
+				"Well Geared: this client has no options panel for addons; use /wellgeared minimap and /wellgeared language."))
+		end
 	elseif cmd == "minimap" then
 		local hidden = ns.DB().settings.minimapHidden == true
 		ns.SetMinimapShown(hidden)
@@ -1157,7 +1164,7 @@ SlashCmdList.WELLGEARED = function(msg)
 		print(string.format(T("Well Geared: idioma %s. /wellgeared idioma pt, en ou auto (o do jogo).", "Well Geared: language %s. /wellgeared language pt, en or auto (the game's)."),
 			ns.lang == "en" and "English" or "português (Brasil)"))
 	else
-		print(T("Well Geared: /wellgeared (equipamento) | melhorias | encantamentos | consumiveis | spec [nome|auto] | stats [link] | porque <item> | verificar | minimap | idioma [pt|en|auto]",
-			"Well Geared: /wellgeared (gear) | upgrades | enchants | consumables | spec [name|auto] | stats [link] | why <item> | verify | minimap | language [pt|en|auto]"))
+		print(T("Well Geared: /wellgeared (equipamento) | melhorias | encantamentos | consumiveis | spec [nome|auto] | stats [link] | porque <item> | verificar | minimap | idioma [pt|en|auto] | opcoes",
+			"Well Geared: /wellgeared (gear) | upgrades | enchants | consumables | spec [name|auto] | stats [link] | why <item> | verify | minimap | language [pt|en|auto] | options"))
 	end
 end

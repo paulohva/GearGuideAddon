@@ -64,4 +64,5 @@ function ns.SetLanguage(lang)
 	ns.lang = lang or ns.ClientLanguage()
 	ns.ApplyLanguage(ns.Data)
 	if ns.OnLanguageChanged then ns.OnLanguageChanged() end
+	if ns.OnOptionsChanged then ns.OnOptionsChanged() end
 end

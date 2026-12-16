@@ -2,6 +2,11 @@
 
 All notable changes to Well Geared (called GearGuide before 1.3.0) are listed here.
 
+## 1.3.2
+
+- Options page (Options > AddOns > Well Geared, or under Zul's Toolkit when it's installed, or
+  `/wellgeared options`): minimap button, PvP items in the upgrades, and language.
+
 ## 1.3.1
 
 - The window title shows the addon's version.
