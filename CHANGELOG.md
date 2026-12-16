@@ -2,6 +2,12 @@
 
 All notable changes to Well Geared (called GearGuide before 1.3.0) are listed here.
 
+## 1.3.3
+
+- New version of the logo: the green arrow moved to the top right, so the Zul's Toolkit mark in the addon list
+  no longer covers it.
+- The window portrait and the minimap button show the whole helm and arrow, centred.
+
 ## 1.3.2
 
 - Options page (Options > AddOns > Well Geared, or under Zul's Toolkit when it's installed, or
