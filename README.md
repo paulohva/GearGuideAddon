@@ -39,6 +39,7 @@ estimate from each spec's stat priority.
 - `/wellgeared verificar` | `verify`: checks every item and spell number in the data against the game
 - `/wellgeared minimap`: show or hide the minimap button (click: gear, right-click: upgrades, drag to move)
 - `/wellgeared idioma` | `language` `pt` | `en` | `auto`
+- `/wellgeared opcoes` | `options`: the options page (minimap button, PvP items, language), also under Options > AddOns
 
 ## Prices
 

@@ -287,6 +287,7 @@ end
 function ns.SetPvP(on)
 	ns.DB().settings.noPvp = not on or nil
 	if ns.OnDataChanged then ns.OnDataChanged() end
+	if ns.OnOptionsChanged then ns.OnOptionsChanged() end
 end
 
 function ns.Upgrades(p)
