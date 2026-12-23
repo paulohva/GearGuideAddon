@@ -5,26 +5,29 @@
 A gear guide for **WoW: Forever**, for the spec you play (DPS, healing or tank). It reads what you wear,
 what is in your bags and bank, your class, level and talents, and shows:
 
-- **Gear (`/wellgeared`):** items in your bags and bank that beat what you wear, with the gain and the stat
-  changes (only when there is one); then what you wear, slot by slot, with the best enchant where it is missing or
-  can do better: what is there now, the best one, its auction price when it is an item, and how to get it.
-- **Upgrades:** from level 58, the Tier 0 and 0.5 sets first: every Tier 0.5 piece you don't have yet, the part
+- **Home (`/wellgeared`):** only what you already have. Items in your bags and bank that beat what you wear, with
+  the gain and the stat changes; enchants you can put on now, from an armor kit, a ready scroll or all the reagents;
+  then what you wear, slot by slot, with the enchant it has.
+- **Enchants:** for each slot, the best enchant and a low-cost one, with what it does and how to get it: the
+  Enchanting skill, where the formula comes from, the reagents and their cost, and the ready scroll's auction price.
+  The low-cost one is an enchant for sale ready on the auction house when there is any (with Auctionator).
+- **Gear:** upgrades. From level 58, the Tier 0 and 0.5 sets first: every Tier 0.5 piece you don't have yet, the part
   of the quest chain that gives it and the Tier 0 piece it takes (green when you have it, red with where it drops);
   each piece can be hidden with the button on its row. Then better items for each slot and where to get them, by
   kind of source: dungeons and PvP, vendor, reputation, quest and profession, the auction house, and raids. A box turns PvP items
   on or off. While levelling it shows items for your level; at 60, the spec's realistic, pre-raid and raid
   lists. Items Auctionator saw on your auction house show their price, and an "On the auction house" section
   lists the best item per slot for sale in the last 7 days (blue or better, usable at your level).
-  While levelling, where to look (Forever's new dungeons and reputations) comes at the end.
-- **Enchants:** for each slot, the best enchant and a low-cost one, with what it does and how to get it: the
-  Enchanting skill, where the formula comes from, the reagents and their cost, and the ready scroll's auction price.
-- **Crafted items** (upgrades): the profession and skill, where the recipe comes from, and the reagents with their
+- **Crafted items** (Gear tab): the profession and skill, where the recipe comes from, and the reagents with their
   cost (with Auctionator).
 - **Consumables:** flasks, elixirs, food, weapon oils and potions, as **best** and **low cost**, only the ones
   your level can use, with a check and how many you have, and your auction house price (with Auctionator).
+- **Guide:** what is left to do, the places and reputations with the most upgrades for you, and the dungeons,
+  vendors and reputations for your level and the next ones.
 
 The spec comes from your talents; choose another one with the button at the top or `/wellgeared spec`.
-Hit (and Defense for tanks) is counted against the cap: same-level mobs while levelling, raid bosses at 60.
+While levelling, items are weighed by the levelling stat order (weapon damage, Strength, attack power...), with no hit
+goal. At 60, hit (and Defense for tanks) is counted against the raid boss cap.
 
 All data is about WoW: Forever only, with the date it was last checked. The stat weights are the addon's own
 estimate from each spec's stat priority.
@@ -32,12 +35,12 @@ estimate from each spec's stat priority.
 ## Commands
 
 - `/wellgeared`: open or close (also from the minimap's addon menu)
-- `/wellgeared melhorias` | `upgrades`, `encantamentos` | `enchants`, `consumiveis` | `consumables`
+- `/wellgeared encantamentos` | `enchants`, `equipamentos` | `gear`, `consumiveis` | `consumables`, `guia` | `guide`
 - `/wellgeared spec [name|auto]`: choose the spec, or follow the talents
 - `/wellgeared stats [item link]`: what the addon reads from an item (all worn items without a link)
-- `/wellgeared porque` | `why` `<item number or link>`: why an item is or isn't on the upgrades list
+- `/wellgeared porque` | `why` `<item number or link>`: why an item is or isn't on the Gear tab
 - `/wellgeared verificar` | `verify`: checks every item and spell number in the data against the game
-- `/wellgeared minimap`: show or hide the minimap button (click: gear, right-click: upgrades, drag to move)
+- `/wellgeared minimap`: show or hide the minimap button (click: home, right-click: gear, drag to move)
 - `/wellgeared idioma` | `language` `pt` | `en` | `auto`
 - `/wellgeared opcoes` | `options`: the options page (minimap button, PvP items, language), also under Options > AddOns
 

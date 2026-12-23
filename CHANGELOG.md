@@ -2,6 +2,22 @@
 
 All notable changes to Well Geared (called GearGuide before 1.3.0) are listed here.
 
+## 1.4.0
+
+- New tabs: **Home** has only what you already have: better items in your bags and bank, enchants you can put on now
+  (armor kits, ready scrolls, or all the reagents), and what you wear with the enchant each piece has. **Gear** is
+  the old Upgrades tab. The Enchants tab comes right after Home.
+- New **Guide** tab: what is left to do, the places and reputations with the most upgrades for you, and the
+  dungeons, vendors and reputations for your level and the next ones.
+- Enchants: the low-cost suggestion is now a really cheap one for each slot, one for sale ready on the auction house
+  when there is any (with Auctionator). Before, it was often as expensive as the best.
+- Enchants: another rank of an enchant is no longer taken for the suggested one.
+- Before level 60 there is no hit or Defense goal: items are weighed by each spec's levelling stat order (for a Warrior:
+  weapon damage, Strength and attack power, Stamina, Agility), and hit is worth little.
+- Fury Warriors who fight with two weapons are no longer offered two-handers, and get enchants for the off hand too.
+- Warriors and Protection and Retribution Paladins are no longer offered cloth or leather, only mail, and plate from
+  level 40, except for the pieces on the spec's own lists.
+
 ## 1.3.3
 
 - New version of the logo: the green arrow moved to the top right, so the Zul's Toolkit mark in the addon list

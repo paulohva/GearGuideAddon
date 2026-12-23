@@ -60,7 +60,7 @@ end
 -- gear by item string without the name: the name in a link is empty while the game has the item out of its
 -- memory, and that made the search start over and over (seen in game)
 -- what the last search did with each item it looked at, for /wellgeared porque: "old" (days), "missing",
--- "quality", "level", "role", "worse" (pct), "better" (pct)
+-- "quality", "level", "role", "twohand", "armor", "worse" (pct), "better" (pct)
 local reasons = {}
 local function Note(id, why, n) reasons[id] = { why = why, n = n } end
 
@@ -142,8 +142,8 @@ function Eval(p, d, sig, candidates, list)
 					if wait then
 						missing[#missing + 1] = c
 						Note(c.id, "missing")
-					elseif why == "role" then
-						Note(c.id, "role")
+					elseif why then
+						Note(c.id, why)
 					elseif best and best.delta > minGain then
 						best.link, best.id, best.key, best.minLevel, best.age = c.link, c.id, c.key, minLevel, c.age
 						best.price = Call(d, "GetPrice", c.key)
@@ -214,6 +214,8 @@ function ns.AuctionWhy(id)
 	elseif r.why == "quality" then what = T("ficou de fora: abaixo de azul", "left out: below blue")
 	elseif r.why == "level" then what = string.format(T("ficou de fora: nível %s", "left out: level %s"), tostring(r.n))
 	elseif r.why == "role" then what = T("ficou de fora: item de conjurador", "left out: a caster's item")
+	elseif r.why == "twohand" then what = T("ficou de fora: arma de duas mãos", "left out: a two-hander")
+	elseif r.why == "armor" then what = T("ficou de fora: tecido ou couro", "left out: cloth or leather")
 	elseif r.why == "worse" then what = string.format(T("ficou de fora: não ganha do equipado (%s)", "left out: doesn't beat what you wear (%s)"), r.n and string.format("%+.1f%%", r.n) or "-")
 	else what = string.format(T("entrou na busca: %+.1f%% (no leilão aparece o melhor de cada espaço)", "made the search: %+.1f%% (the auction section shows the best per slot)"), r.n or 0) end
 	return T("  leilão: ", "  auction house: ") .. seen .. "; " .. what

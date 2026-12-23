@@ -59,12 +59,12 @@ local function Build()
 	local function Try(fn, ...) pcall(fn, ...) end
 
 	Try(Checkbox, "minimap", T("Botão no minimapa", "Minimap button"),
-		T("Clique abre o Equipamento, botão direito abre as Melhorias. Também: /wellgeared minimap.",
-			"Click opens Gear, right-click opens Upgrades. Also: /wellgeared minimap."), true,
+		T("Clique abre o Início, botão direito abre os Equipamentos. Também: /wellgeared minimap.",
+			"Click opens Home, right-click opens Gear. Also: /wellgeared minimap."), true,
 		function() return not s.minimapHidden end, function(value) ns.SetMinimapShown(value and true or false) end)
-	Try(Checkbox, "pvp", T("Itens de JxJ nas melhorias", "PvP items in the upgrades"),
-		T("Itens de reputação de campos de batalha e de patentes de honra na aba Melhorias. É a mesma caixa da janela.",
-			"Battleground reputation and honor rank items in the Upgrades tab. It's the same box as in the window."), true,
+	Try(Checkbox, "pvp", T("Itens de JxJ nas sugestões", "PvP items in the suggestions"),
+		T("Itens de reputação de campos de batalha e de patentes de honra na aba Equipamentos. É a mesma caixa da janela.",
+			"Battleground reputation and honor rank items in the Gear tab. It's the same box as in the window."), true,
 		function() return ns.PvPOn() end, function(value) ns.SetPvP(value and true or false) end)
 	Try(LanguageDropdown)
 

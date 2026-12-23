@@ -61,7 +61,7 @@ D.PROF = {
 	ENCH = P("Encantamento", "Enchanting"), ENG = P("Engenharia", "Engineering"), ALC = P("Alquimia", "Alchemy"),
 }
 
--- rank of each kind of source; the Melhorias tab groups by it (dungeons first, then 1-2, 4, 5)
+-- rank of each kind of source; the Equipamentos tab groups by it (dungeons first, then 1-2, 4, 5)
 D.EASE = { vendor = 1, rep = 2, quest = 2, craft = 2, t05 = 3, drop = 3, pvp = 3, world = 4, raid = 5 }
 D.KIND_NAME = {
 	vendor = P("Vendedor", "Vendor"), rep = P("Reputação", "Reputation"), quest = P("Missão", "Quest"),
@@ -139,31 +139,34 @@ D.PERCENT = { hit = true, crit = true, haste = true, exp = true, dodge = true, p
 ----------------------------------------------------------------------------------------------------
 -- specs per class. tree = talent tab (1, 2, 3) that picks this spec automatically (the one with the most
 -- points); a spec without tree is only chosen by hand.
--- caps: gear needed for raid bosses; below level 60 the addon uses the level-60 mob values
--- (hit 5% melee / 4% spells) minus what the talents give (raid cap - gear cap).
+-- caps: gear needed for raid bosses, only at level 60: before that no stat has a goal (asked in game), and the
+-- weights are D.LEVEL_W's.
+-- minArmor: the lightest armor offered (3 = mail; plate too from level 40): no cloth or leather for these specs, but
+-- the ones on the spec's own lists. dualWield: fights with two weapons, no two-handers offered (asked in game),
+-- unless the character wears one.
 -- w = stat weights per point: the ADDON'S ESTIMATE from the spec's stat priority (an order, not numbers). Above the cap a stat is worth w * after.
 
 local function Spec(t) return t end
 
 D.SPECS = {
 	WARRIOR = {
-		Spec{ key = "arms", tree = 1, role = "dps", name = P("Armas", "Arms"), melee = true, spell = false,
+		Spec{ key = "arms", tree = 1, minArmor = 3, role = "dps", name = P("Armas", "Arms"), melee = true, spell = false,
 			caps = { hit = { cap = 8, base = 8, after = 0.1 } },
 			w = { str = 1, agi = 0.6, ap = 0.5, crit = 15, hit = 17, haste = 10, exp = 9, sta = 0.05, mdps = 6 } },
-		Spec{ key = "fury", tree = 2, role = "dps", name = P("Fúria", "Fury"), melee = true,
+		Spec{ key = "fury", tree = 2, minArmor = 3, dualWield = true, role = "dps", name = P("Fúria", "Fury"), melee = true,
 			caps = { hit = { cap = 8, base = 8, after = 0.25 } },
 			w = { str = 1, agi = 0.6, ap = 0.5, crit = 15, hit = 17, haste = 10, exp = 9, sta = 0.05, mdps = 5 } },
-		Spec{ key = "protwar", tree = 3, role = "tank", name = P("Proteção", "Protection"), melee = true,
+		Spec{ key = "protwar", tree = 3, minArmor = 3, role = "tank", name = P("Proteção", "Protection"), melee = true,
 			caps = { hit = { cap = 8, base = 8, after = 0.2 }, def = { cap = 120, after = 0.3 } },
 			w = { def = 1.5, sta = 1, dodge = 12, parry = 10, block = 5, blockv = 0.3, armor = 0.02, str = 0.5, agi = 0.5, hit = 6, exp = 5, ap = 0.2, mdps = 1 } },
 	},
 	PALADIN = {
 		Spec{ key = "holypal", tree = 1, role = "heal", name = P("Sagrado", "Holy"), healer = true,
 			w = { heal = 1, int = 0.6, crit = 8, mp5 = 1.2, spi = 0.2, sta = 0.05 } },
-		Spec{ key = "protpal", tree = 2, role = "tank", name = P("Proteção", "Protection"), melee = true,
+		Spec{ key = "protpal", tree = 2, minArmor = 3, role = "tank", name = P("Proteção", "Protection"), melee = true,
 			caps = { hit = { cap = 8, base = 8, after = 0.2 }, def = { cap = 120, after = 0.3 } },
 			w = { def = 1.5, sta = 1, sp = 0.6, holy = 0.6, hit = 8, exp = 6, dodge = 10, block = 5, blockv = 0.3, armor = 0.02, str = 0.4, int = 0.2, mdps = 1 } },
-		Spec{ key = "ret", tree = 3, role = "dps", name = P("Retribuição", "Retribution"), melee = true,
+		Spec{ key = "ret", tree = 3, minArmor = 3, role = "dps", name = P("Retribuição", "Retribution"), melee = true,
 			caps = { hit = { cap = 8, base = 8, after = 0.1 } },
 			w = { str = 1, sp = 0.5, holy = 0.5, int = 0.4, hit = 16, exp = 10, crit = 12, agi = 0.6, ap = 0.5, haste = 10, mdps = 6 } },
 		Spec{ key = "shockadin", role = "dps", name = "Shockadin", melee = true,
@@ -257,6 +260,57 @@ D.DEFAULT_SPEC = {
 D.ROLE_NAME = { dps = "DPS", heal = P("Cura", "Healing"), tank = P("Tanque", "Tank") }
 
 -- the spec's stat order, shown in the window (short, in both languages)
+-- before level 60 (the healers keep their weights and order: neither has hit): the levelling order, checked on
+-- 2026-12-23. Hit is worth little, whatever the level: mobs of the character's level are rarely missed.
+D.LEVEL_W = {
+	arms = { mdps = 7, str = 1, ap = 0.5, sta = 0.4, agi = 0.35, armor = 0.005, crit = 5, haste = 4, exp = 1.5, hit = 1.5 },
+	fury = { mdps = 6, str = 1, ap = 0.5, sta = 0.4, agi = 0.35, armor = 0.005, crit = 5, haste = 4, exp = 1.5, hit = 1.5 },
+	protwar = { mdps = 3, str = 1, ap = 0.5, sta = 0.8, agi = 0.5, armor = 0.02, def = 0.5, dodge = 5, parry = 4, block = 2, blockv = 0.2, crit = 3, exp = 1, hit = 1 },
+	protpal = { sp = 1, holy = 1, sta = 0.8, int = 0.5, str = 0.3, armor = 0.015, def = 0.5, dodge = 5, block = 2, blockv = 0.2, mdps = 1, exp = 1, hit = 1 },
+	ret = { mdps = 6, str = 1, ap = 0.5, sta = 0.45, sp = 0.35, holy = 0.35, int = 0.2, agi = 0.2, armor = 0.005, crit = 5, haste = 4, exp = 1.5, hit = 1.5 },
+	shockadin = { sp = 1, holy = 1, sta = 0.6, int = 0.45, str = 0.3, ap = 0.15, armor = 0.005, mdps = 2, crit = 4, hit = 1 },
+	bm = { rdps = 5, agi = 1, ap = 0.5, rap = 0.5, crit = 5, int = 0.3, spi = 0.25, sta = 0.2, str = 0.1, haste = 4, hit = 1.5 },
+	mm = { rdps = 6, agi = 1, ap = 0.5, rap = 0.5, crit = 5, int = 0.3, spi = 0.25, sta = 0.2, str = 0.1, haste = 4, hit = 1.5 },
+	sv = { rdps = 4, mdps = 2, agi = 1, ap = 0.5, rap = 0.4, crit = 5, str = 0.4, int = 0.3, spi = 0.25, sta = 0.2, haste = 4, hit = 1.5 },
+	assa = { mdps = 5, crit = 6, agi = 1, ap = 0.5, str = 0.5, sta = 0.3, haste = 4, exp = 1.5, hit = 1.5 },
+	combat = { mdps = 6, crit = 6, agi = 1, ap = 0.5, str = 0.5, sta = 0.3, haste = 4, exp = 1.5, hit = 1.5 },
+	sub = { mdps = 5, crit = 6, agi = 1, ap = 0.5, str = 0.5, sta = 0.3, haste = 4, exp = 1.5, hit = 1.5 },
+	shadow = { sp = 1, shadow = 1, int = 0.8, sta = 0.4, spi = 0.4, mp5 = 0.6, crit = 3, haste = 3, hit = 1 },
+	ele = { sp = 1, nature = 0.95, crit = 4, int = 0.5, spi = 0.35, sta = 0.3, mp5 = 0.6, haste = 3, hit = 1 },
+	enh = { mdps = 6, str = 1, ap = 0.5, int = 0.5, crit = 5, sp = 0.4, agi = 0.35, sta = 0.3, haste = 4, exp = 1.5, hit = 1.5 },
+	arcane = { sp = 1, arcane = 1, int = 1, spi = 0.5, mp5 = 0.8, sta = 0.3, crit = 3, haste = 3, hit = 1 },
+	fire = { sp = 1, fire = 1, int = 0.6, mp5 = 0.5, sta = 0.35, spi = 0.25, crit = 4, haste = 3, hit = 1 },
+	frost = { sp = 1, frost = 1, int = 0.6, mp5 = 0.5, sta = 0.35, spi = 0.25, crit = 4, haste = 3, hit = 1 },
+	aff = { sp = 1, shadow = 1, int = 0.5, spi = 0.5, sta = 0.35, mp5 = 0.5, crit = 3, haste = 3, hit = 1 },
+	demo = { sp = 1, shadow = 0.9, fire = 0.5, int = 0.5, spi = 0.5, sta = 0.35, mp5 = 0.5, crit = 3, haste = 3, hit = 1 },
+	destro = { sp = 1, fire = 0.95, shadow = 0.8, int = 0.6, spi = 0.4, sta = 0.35, mp5 = 0.5, crit = 4, haste = 3, hit = 1 },
+	balance = { sp = 1, nature = 0.8, arcane = 0.5, int = 0.6, sta = 0.35, spi = 0.35, mp5 = 0.5, crit = 4, haste = 3, hit = 1 },
+	cat = { mdps = 3, str = 1, agi = 1, ap = 0.5, sta = 0.4, int = 0.2, spi = 0.2, armor = 0.005, crit = 5, exp = 1.5, hit = 1.5 },
+	bear = { mdps = 0.5, str = 1, agi = 1, ap = 0.5, sta = 0.9, armor = 0.03, dodge = 5, def = 0.3, int = 0.1, spi = 0.1, crit = 3, exp = 1, hit = 1 },
+}
+do
+	local WARRIOR = P("dano da arma > Força e poder de ataque > Vigor > Agilidade > armadura", "weapon damage > Strength and attack power > Stamina > Agility > armor")
+	local HUNTER = P("Agilidade > poder de ataque > crítico > Intelecto > Espírito > Vigor", "Agility > attack power > crit > Intellect > Spirit > Stamina")
+	local ROGUE = P("crítico > Agilidade > poder de ataque > Força > Vigor", "crit > Agility > attack power > Strength > Stamina")
+	local MAGE = P("dano mágico > Intelecto > mana a cada 5 s > Vigor > Espírito", "spell damage > Intellect > mp5 > Stamina > Spirit")
+	local WARLOCK = P("dano mágico e de Sombra > Espírito e Intelecto > Vigor", "spell and Shadow damage > Spirit and Intellect > Stamina")
+	local FERAL = P("Força, Agilidade e poder de ataque > Vigor > Intelecto e Espírito > armadura", "Strength, Agility and attack power > Stamina > Intellect and Spirit > armor")
+	D.LEVEL_ORDER = {
+		arms = WARRIOR, fury = WARRIOR, protwar = WARRIOR, bm = HUNTER, mm = HUNTER, assa = ROGUE, combat = ROGUE, sub = ROGUE,
+		fire = MAGE, frost = MAGE, aff = WARLOCK, demo = WARLOCK, cat = FERAL, bear = FERAL,
+		sv = P("Agilidade > poder de ataque > crítico > Força > Intelecto > Espírito > Vigor", "Agility > attack power > crit > Strength > Intellect > Spirit > Stamina"),
+		ret = P("Força e poder de ataque > Vigor > dano mágico > Intelecto > armadura", "Strength and attack power > Stamina > spell damage > Intellect > armor"),
+		protpal = P("dano mágico > Vigor > Intelecto > Força > armadura", "spell damage > Stamina > Intellect > Strength > armor"),
+		shockadin = P("dano mágico > Vigor > Intelecto > Força > armadura", "spell damage > Stamina > Intellect > Strength > armor"),
+		shadow = P("dano mágico e de Sombra, Intelecto > Vigor e Espírito", "spell and Shadow damage, Intellect > Stamina and Spirit"),
+		ele = P("dano mágico > crítico > Intelecto > Espírito > Vigor", "spell damage > crit > Intellect > Spirit > Stamina"),
+		enh = P("Força > Intelecto > crítico > dano mágico > Agilidade", "Strength > Intellect > crit > spell damage > Agility"),
+		arcane = P("Intelecto e dano mágico > Espírito > mana a cada 5 s > Vigor", "Intellect and spell damage > Spirit > mp5 > Stamina"),
+		destro = P("dano mágico > Intelecto > Espírito > Vigor", "spell damage > Intellect > Spirit > Stamina"),
+		balance = P("dano mágico > Intelecto > Vigor e Espírito", "spell damage > Intellect > Stamina and Spirit"),
+	}
+end
+
 D.STAT_ORDER = {
 	arms = P("Acerto até 8% > Força > crítico > Agilidade", "Hit to 8% > Strength > crit > Agility"),
 	fury = P("Acerto até 8% > crítico > Força > Agilidade", "Hit to 8% > crit > Strength > Agility"),
@@ -314,7 +368,8 @@ D.PROFICIENCY = {
 
 ----------------------------------------------------------------------------------------------------
 -- enchants. Each: [id] = { spell = true (an enchanting spell) | item = true (arcanum, armor kit, scope),
---   en = "English name" (the game's own name is shown when it knows it), fx = effect, how = how to get (optional) }
+--   en = "English name" (the game's own name is shown when it knows it), fx = effect, how = how to get (optional),
+--   level = the character's level it needs, ilvl = the lowest item level it goes on (armor kits) }
 
 local LYDROS = P("Lorekeeper Lydros (Gládio Cruel) troca pelo Libram + reagentes", "Lorekeeper Lydros (Dire Maul) trades it for the Libram + reagents")
 local FIRESTAR = P("Mathredis Firestar (Estepes Ardentes) troca por um libram do mundo", "Mathredis Firestar (Burning Steppes) trades it for a world libram")
@@ -327,8 +382,8 @@ D.ENCH = {
 	[23799] = { spell = true, en = "Enchant Weapon - Strength", fx = P("+15 Força", "+15 Strength") },
 	[23800] = { spell = true, en = "Enchant Weapon - Agility", fx = P("+15 Agilidade", "+15 Agility") },
 	[27837] = { spell = true, en = "Enchant 2H Weapon - Agility", fx = P("+25 Agilidade", "+25 Agility") },
-	[1248510] = { spell = true, en = "Enchant 2H Weapon - Lesser Agility", fx = P("Agilidade", "Agility") },
-	[20031] = { spell = true, en = "Enchant Weapon - Superior Striking", fx = P("dano extra na arma", "extra weapon damage") },
+	[1248510] = { spell = true, en = "Enchant 2H Weapon - Lesser Agility", fx = P("+15 Agilidade", "+15 Agility") },
+	[20031] = { spell = true, en = "Enchant Weapon - Superior Striking", fx = P("+5 de dano", "+5 damage") },
 	[1248805] = { spell = true, en = "Enchant Weapon - Revelation", fx = P("chance: o próximo feitiço direto com 100% a mais de crítico", "chance: next direct spell gets 100% more crit"), how = P("fórmula por 45 Merchant's Favor, sem reputação", "formula for 45 Merchant's Favor, no reputation") },
 	[1248757] = { spell = true, en = "Enchant Weapon - Insight", fx = P("chance: dobra o Espírito por 10 s", "chance: doubles Spirit for 10 s") },
 	[23804] = { spell = true, en = "Enchant Weapon - Mighty Intellect", fx = P("+22 Intelecto", "+22 Intellect"), how = P("fórmula: Thorium Brotherhood Reverenciado", "formula: Thorium Brotherhood Revered") },
@@ -337,12 +392,12 @@ D.ENCH = {
 	[1248607] = { spell = true, en = "Enchant 2H Weapon - Mighty Spell Power", fx = P("+55 dano mágico", "+55 spell damage") },
 	[1248636] = { spell = true, en = "Enchant 2H Weapon - Mighty Healing Power", fx = P("+100 cura", "+100 healing") },
 	[20036] = { spell = true, en = "Enchant 2H Weapon - Major Intellect", fx = P("+9 Intelecto", "+9 Intellect") },
-	[22749] = { spell = true, en = "Enchant Weapon - Spell Power", fx = P("dano mágico", "spell damage"), how = P("fórmula das raides (ainda fechadas)", "formula from raids (not open yet)") },
+	[22749] = { spell = true, en = "Enchant Weapon - Spell Power", fx = P("+30 dano mágico", "+30 spell damage"), how = P("fórmula das raides (ainda fechadas)", "formula from raids (not open yet)") },
 	[1219579] = { spell = true, en = "Enchant Off-Hand - Wisdom", fx = P("+6 Intelecto, +5 Espírito", "+6 Intellect, +5 Spirit") },
-	[1219577] = { spell = true, en = "Enchant Off-Hand - Superior Intellect", fx = P("Intelecto", "Intellect") },
+	[1219577] = { spell = true, en = "Enchant Off-Hand - Superior Intellect", fx = P("+9 Intelecto", "+9 Intellect") },
 	[1219578] = { spell = true, en = "Enchant Off-Hand - Excellent Spirit", fx = P("+12 Espírito", "+12 Spirit") },
 	[1249019] = { spell = true, en = "Enchant Necklace - Strength", fx = P("+5 Força", "+5 Strength") },
-	[1249059] = { spell = true, en = "Enchant Necklace - Agility", fx = P("Agilidade (novo no Forever)", "Agility (new in Forever)") },
+	[1249059] = { spell = true, en = "Enchant Necklace - Agility", fx = P("+5 Agilidade", "+5 Agility") },
 	[1249057] = { spell = true, en = "Enchant Necklace - Spell Power", fx = P("+6 dano e cura mágicos", "+6 spell damage and healing") },
 	[1249058] = { spell = true, en = "Enchant Necklace - Healing Power", fx = P("+11 cura, +4 dano mágico", "+11 healing, +4 spell damage") },
 	[1249060] = { spell = true, en = "Enchant Necklace - Deflection", fx = P("+5 Defesa", "+5 Defense") },
@@ -350,26 +405,26 @@ D.ENCH = {
 	[13882] = { spell = true, en = "Enchant Cloak - Lesser Agility", fx = P("+3 Agilidade", "+3 Agility") },
 	[25084] = { spell = true, en = "Enchant Cloak - Subtlety", fx = P("2% menos ameaça", "2% less threat") },
 	[20014] = { spell = true, en = "Enchant Cloak - Greater Resistance", fx = P("+5 em todas as resistências", "+5 all resistances") },
-	[13794] = { spell = true, en = "Enchant Cloak - Resistance", fx = P("resistências", "resistances") },
+	[13794] = { spell = true, en = "Enchant Cloak - Resistance", fx = P("+3 em todas as resistências", "+3 all resistances") },
 	[20025] = { spell = true, en = "Enchant Chest - Greater Stats", fx = P("+4 em todos os atributos", "+4 all stats") },
 	[13941] = { spell = true, en = "Enchant Chest - Stats", fx = P("+3 em todos os atributos", "+3 all stats") },
-	[20026] = { spell = true, en = "Enchant Chest - Major Stamina", fx = P("vida", "health") },
+	[20026] = { spell = true, en = "Enchant Chest - Major Stamina", fx = P("+10 Vigor", "+10 Stamina") },
 	[20028] = { spell = true, en = "Enchant Chest - Major Intellect", fx = P("+10 Intelecto", "+10 Intellect") },
 	[20010] = { spell = true, en = "Enchant Bracer - Superior Strength", fx = P("+9 Força", "+9 Strength") },
 	[13939] = { spell = true, en = "Enchant Bracer - Greater Strength", fx = P("+7 Força", "+7 Strength") },
-	[20011] = { spell = true, en = "Enchant Bracer - Superior Stamina", fx = P("Vigor", "Stamina") },
+	[20011] = { spell = true, en = "Enchant Bracer - Superior Stamina", fx = P("+9 Vigor", "+9 Stamina") },
 	[1248665] = { spell = true, en = "Enchant Bracer - Superior Deflection", fx = P("+9 Defesa", "+9 Defense") },
-	[1248599] = { spell = true, en = "Enchant Bracer - Superior Agility", fx = P("Agilidade", "Agility") },
+	[1248599] = { spell = true, en = "Enchant Bracer - Superior Agility", fx = P("+9 Agilidade", "+9 Agility") },
 	[1248500] = { spell = true, en = "Enchant Bracer - Greater Agility", fx = P("+7 Agilidade", "+7 Agility") },
 	[1220624] = { spell = true, en = "Enchant Bracer - Greater Spellpower", fx = P("+16 poder mágico", "+16 spell power") },
 	[1248661] = { spell = true, en = "Enchant Bracer - Superior Intellect", fx = P("+9 Intelecto", "+9 Intellect") },
 	[23802] = { spell = true, en = "Enchant Bracer - Healing Power", fx = P("+24 cura, +8 dano mágico", "+24 healing, +8 spell damage") },
 	[1248498] = { spell = true, en = "Enchant Bracer - Lesser Healing Power", fx = P("+16 cura", "+16 healing") },
-	[23801] = { spell = true, en = "Enchant Bracer - Mana Regeneration", fx = P("mana a cada 5 s", "mana per 5 s") },
+	[23801] = { spell = true, en = "Enchant Bracer - Mana Regeneration", fx = P("+4 mana a cada 5 s", "+4 mana per 5 s") },
 	[1248640] = { spell = true, en = "Enchant Gloves - Superior Strength", fx = P("+15 Força", "+15 Strength") },
 	[20013] = { spell = true, en = "Enchant Gloves - Greater Strength", fx = P("+10 Força", "+10 Strength") },
-	[20012] = { spell = true, en = "Enchant Gloves - Greater Agility", fx = P("Agilidade", "Agility") },
-	[13815] = { spell = true, en = "Enchant Gloves - Agility", fx = P("Agilidade", "Agility") },
+	[20012] = { spell = true, en = "Enchant Gloves - Greater Agility", fx = P("+10 Agilidade", "+10 Agility") },
+	[13815] = { spell = true, en = "Enchant Gloves - Agility", fx = P("+7 Agilidade", "+7 Agility") },
 	[13948] = { spell = true, en = "Enchant Gloves - Minor Haste", fx = P("+1% de velocidade de ataque e de lançamento", "+1% attack and casting speed") },
 	[1213622] = { spell = true, en = "Enchant Gloves - Holy Power", fx = P("+20 dano Sagrado", "+20 Holy damage"), how = P("fórmula por 240 Merchant's Favor (Honrado com a facção de suprimentos)", "formula for 240 Merchant's Favor (Honored with the supply faction)") },
 	[1213626] = { spell = true, en = "Enchant Gloves - Arcane Power", fx = P("+20 dano Arcano", "+20 Arcane damage"), how = P("fórmula por 240 Merchant's Favor (Honrado com a facção de suprimentos)", "formula for 240 Merchant's Favor (Honored with the supply faction)") },
@@ -378,10 +433,10 @@ D.ENCH = {
 	[13935] = { spell = true, en = "Enchant Boots - Agility", fx = P("+5 Agilidade", "+5 Agility") },
 	[20020] = { spell = true, en = "Enchant Boots - Greater Stamina", fx = P("+7 Vigor", "+7 Stamina") },
 	[20024] = { spell = true, en = "Enchant Boots - Spirit", fx = P("+5 Espírito", "+5 Spirit") },
-	[13687] = { spell = true, en = "Enchant Boots - Lesser Spirit", fx = P("Espírito", "Spirit") },
+	[13687] = { spell = true, en = "Enchant Boots - Lesser Spirit", fx = P("+4 Espírito", "+4 Spirit") },
 	[1328948] = { spell = true, en = "Enchant Boots - Speed", fx = P("+8% de velocidade de movimento", "+8% movement speed") },
 	[13890] = { spell = true, en = "Enchant Boots - Minor Speed", fx = P("+4% de velocidade de movimento", "+4% movement speed") },
-	[20017] = { spell = true, en = "Enchant Shield - Greater Stamina", fx = P("Vigor", "Stamina") },
+	[20017] = { spell = true, en = "Enchant Shield - Greater Stamina", fx = P("+9 Vigor", "+9 Stamina") },
 	[18330] = { item = true, en = "Arcanum of Focus", fx = P("+8 dano e cura mágicos", "+8 spell damage and healing"), how = LYDROS },
 	[18329] = { item = true, en = "Arcanum of Rapidity", fx = P("+1% de aceleração", "+1% haste"), how = LYDROS },
 	[18331] = { item = true, en = "Arcanum of Protection", fx = P("+1% de esquiva", "+1% dodge"), how = LYDROS },
@@ -389,10 +444,40 @@ D.ENCH = {
 	[11647] = { item = true, en = "Lesser Arcanum of Voracity", fx = P("+8 Agilidade", "+8 Agility"), how = FIRESTAR },
 	[11649] = { item = true, en = "Lesser Arcanum of Voracity", fx = P("+8 Espírito", "+8 Spirit"), how = FIRESTAR },
 	[11642] = { item = true, en = "Lesser Arcanum of Constitution", fx = P("+100 de vida", "+100 health"), how = FIRESTAR },
-	[252487] = { item = true, en = "Mystic Rugged Armor Kit", fx = P("+6 poder mágico, +40 armadura", "+6 spell power, +40 armor"), how = KIT },
-	[252488] = { item = true, en = "Forceful Rugged Armor Kit", fx = P("+10 poder de ataque, +40 armadura", "+10 attack power, +40 armor"), how = KIT },
+	[252487] = { item = true, en = "Mystic Rugged Armor Kit", fx = P("+6 poder mágico, +40 armadura", "+6 spell power, +40 armor"), how = KIT, level = 50, ilvl = 35 },
+	[252488] = { item = true, en = "Forceful Rugged Armor Kit", fx = P("+10 poder de ataque, +40 armadura", "+10 attack power, +40 armor"), how = KIT, level = 50, ilvl = 35 },
 	[10548] = { item = true, en = "Sniper Scope", fx = P("+7 de dano à distância", "+7 ranged damage"), how = P("Engenharia", "Engineering") },
-	[10546] = { item = true, en = "Deadly Scope", fx = P("+5 de dano à distância", "+5 ranged damage"), how = P("Engenharia", "Engineering") },
+	[10546] = { item = true, en = "Deadly Scope", fx = P("+5 de dano à distância", "+5 ranged damage"), how = P("Engenharia", "Engineering"), level = 30 },
+	-- the low-cost ones (D.ENCH_LOW)
+	[13746] = { spell = true, en = "Enchant Cloak - Greater Defense", fx = P("+60 armadura", "+60 armor") },
+	[13858] = { spell = true, en = "Enchant Chest - Superior Stamina", fx = P("+8 Vigor", "+8 Stamina") },
+	[13640] = { spell = true, en = "Enchant Chest - Greater Stamina", fx = P("+6 Vigor", "+6 Stamina") },
+	[13917] = { spell = true, en = "Enchant Chest - Superior Intellect", fx = P("+8 Intelecto", "+8 Intellect") },
+	[13663] = { spell = true, en = "Enchant Chest - Greater Intellect", fx = P("+6 Intelecto", "+6 Intellect") },
+	[13945] = { spell = true, en = "Enchant Bracer - Greater Stamina", fx = P("+7 Vigor", "+7 Stamina") },
+	[13648] = { spell = true, en = "Enchant Bracer - Stamina", fx = P("+5 Vigor", "+5 Stamina") },
+	[13661] = { spell = true, en = "Enchant Bracer - Strength", fx = P("+5 Força", "+5 Strength") },
+	[13822] = { spell = true, en = "Enchant Bracer - Intellect", fx = P("+5 Intelecto", "+5 Intellect") },
+	[13846] = { spell = true, en = "Enchant Bracer - Greater Spirit", fx = P("+7 Espírito", "+7 Spirit") },
+	[13642] = { spell = true, en = "Enchant Bracer - Spirit", fx = P("+5 Espírito", "+5 Spirit") },
+	[13887] = { spell = true, en = "Enchant Gloves - Strength", fx = P("+7 Força", "+7 Strength") },
+	[13836] = { spell = true, en = "Enchant Boots - Stamina", fx = P("+5 Vigor", "+5 Stamina") },
+	[13644] = { spell = true, en = "Enchant Boots - Lesser Stamina", fx = P("+4 Vigor", "+4 Stamina") },
+	[13637] = { spell = true, en = "Enchant Boots - Lesser Agility", fx = P("+4 Agilidade", "+4 Agility") },
+	[13817] = { spell = true, en = "Enchant Shield - Stamina", fx = P("+7 Vigor", "+7 Stamina") },
+	[13631] = { spell = true, en = "Enchant Shield - Lesser Stamina", fx = P("+5 Vigor", "+5 Stamina") },
+	[13943] = { spell = true, en = "Enchant Weapon - Greater Striking", fx = P("+4 de dano", "+4 damage") },
+	[13693] = { spell = true, en = "Enchant Weapon - Striking", fx = P("+3 de dano", "+3 damage") },
+	[13937] = { spell = true, en = "Enchant 2H Weapon - Greater Impact", fx = P("+7 de dano", "+7 damage") },
+	[13695] = { spell = true, en = "Enchant 2H Weapon - Impact", fx = P("+6 de dano", "+6 damage") },
+	[7793] = { spell = true, en = "Enchant 2H Weapon - Lesser Intellect", fx = P("+5 Intelecto", "+5 Intellect") },
+	[252462] = { item = true, en = "Mystic Thick Armor Kit", fx = P("+5 poder mágico, +32 armadura", "+5 spell power, +32 armor"), how = KIT, level = 40, ilvl = 25 },
+	[252463] = { item = true, en = "Forceful Thick Armor Kit", fx = P("+8 poder de ataque, +32 armadura", "+8 attack power, +32 armor"), how = KIT, level = 40, ilvl = 25 },
+	[15564] = { item = true, en = "Rugged Armor Kit", fx = P("+5 Vigor, +40 armadura", "+5 Stamina, +40 armor"), how = KIT, level = 40, ilvl = 35 },
+	[8173] = { item = true, en = "Thick Armor Kit", fx = P("+4 Vigor, +32 armadura", "+4 Stamina, +32 armor"), how = KIT, level = 30, ilvl = 25 },
+	[4265] = { item = true, en = "Heavy Armor Kit", fx = P("+3 Vigor, +24 armadura", "+3 Stamina, +24 armor"), how = KIT, level = 20, ilvl = 15 },
+	[2313] = { item = true, en = "Medium Armor Kit", fx = P("+2 Vigor, +16 armadura", "+2 Stamina, +16 armor"), how = KIT, level = 5 },
+	[4407] = { item = true, en = "Accurate Scope", fx = P("+3 de dano à distância", "+3 ranged damage"), how = P("Engenharia", "Engineering"), level = 20 },
 	[18182] = { item = true, en = "Chromatic Mantle of the Dawn", fx = P("+5 em todas as resistências", "+5 all resistances"), how = P("Argent Dawn", "Argent Dawn") },
 }
 
@@ -402,7 +487,8 @@ D.ENCH_SLOT = {
 	weapon = 16, twohand = 16, offhand = 17, shield = 17, ranged = 18,
 }
 
--- per spec: { slot, best, cheap } (cheap = the cheaper / budget / alternative option)
+-- per spec: { slot, best, alt } (alt = the list's other option: often as dear as the best, so the window only uses it
+-- to recognize it on the item; the low-cost suggestion is D.ENCH_LOW)
 local CASTER = {
 	{ "head", 18330 }, { "neck", 1249057 }, { "back", 25084, 20014 }, { "chest", 252487, 20025 },
 	{ "wrist", 1220624, 1248661 }, { "hands", 252487, 13948 }, { "legs", 18330, 252487 }, { "feet", 252487, 1328948 },
@@ -446,7 +532,8 @@ local TANK = {
 
 D.ENCHANTS = {
 	arms = Copy(STRENGTH, { twohand = { "twohand", 20034, 1248668 } }),
-	fury = Copy(STRENGTH),
+	-- (the second weapon isn't on the list: the main hand's, and the window says so)
+	fury = Copy(STRENGTH, { offhand = { "offhand", 20034, 23799, true } }),
 	protwar = TANK,
 	ret = Copy(STRENGTH, { twohand = { "twohand", 20034, 1219580 }, hands = { "hands", 1248640, 1213622 }, head = { "head", 11645 }, legs = { "legs", 11645 } }),
 	shockadin = Copy(STRENGTH, { twohand = { "twohand", 1219580, 20034 } }),
@@ -479,10 +566,41 @@ D.ENCHANTS = {
 }
 -- a slot the spec's list leaves out gets the best of the role's table (4th field true: the window says
 -- it's not on the spec's list). Those rows only show when something is worn there.
+-- low cost, per kind of spec and slot: small enchants made with a few cheap reagents and plain armor kits, the most
+-- useful first. The window offers the first one for sale on the auction house, else the first of the list
+-- (ns.Enchants). Head, neck, shoulder and off-hand items have no small enchant.
+local LOW = {}
+LOW[TANK] = {
+	back = { 13882, 13746 }, chest = { 13858, 13640, 15564, 8173, 4265, 2313 }, wrist = { 13945, 13648 },
+	hands = { 13887, 15564, 8173, 4265, 2313 }, legs = { 15564, 8173, 4265, 2313 }, feet = { 13836, 13644, 15564, 8173, 4265, 2313 },
+	shield = { 13817, 13631 }, weapon = { 13943, 13693 }, twohand = { 1248511, 13937, 13695 },
+}
+LOW[STRENGTH] = {
+	back = { 13882 }, chest = { 13941, 252463, 13858, 13640, 8173, 4265, 2313 }, wrist = { 13939, 13661 },
+	hands = { 13887, 252463, 8173, 4265, 2313 }, legs = { 252463, 8173, 4265, 2313 }, feet = { 13935, 13637 },
+	weapon = { 13943, 13693 }, offhand = { 13943, 13693 }, twohand = { 1248511, 13937, 13695 },
+}
+LOW[AGILITY] = {
+	back = { 13882 }, chest = { 13941, 252463, 13858, 13640, 8173, 4265, 2313 }, wrist = { 1248500 },
+	hands = { 13815, 252463, 8173, 4265, 2313 }, legs = { 252463, 8173, 4265, 2313 }, feet = { 13935, 13637 },
+	weapon = { 13943, 13693 }, offhand = { 13943, 13693 }, twohand = { 1248510, 13937, 13695 }, ranged = { 10546, 4407 },
+}
+LOW[CASTER] = {
+	back = { 13794 }, chest = { 252462, 13917, 13663, 8173, 4265, 2313 }, wrist = { 13822 },
+	hands = { 252462, 8173, 4265, 2313 }, legs = { 252462, 8173, 4265, 2313 }, feet = { 252462, 13836, 13644 },
+	weapon = { 1248805 }, twohand = { 1248805, 7793 },
+}
+LOW[HEALER] = {
+	back = { 13794 }, chest = { 13917, 13663, 8173, 4265, 2313 }, wrist = { 1248498, 13846, 13642 },
+	hands = { 252462, 8173, 4265, 2313 }, legs = { 252462, 8173, 4265, 2313 }, feet = { 13687, 13644 },
+	weapon = { 1248757 }, twohand = { 1248757, 7793 },
+}
+D.ENCH_LOW = {} -- [spec key] = { [slot] = ids }
 for class, specs in pairs(D.SPECS) do
 	for _, s in ipairs(specs) do
 		local role = (s.role == "heal" and HEALER) or (s.role == "tank" and TANK) or (s.spell and CASTER)
 			or ((class == "ROGUE" or class == "HUNTER" or s.key == "cat") and AGILITY) or STRENGTH
+		D.ENCH_LOW[s.key] = LOW[role]
 		local list = D.ENCHANTS[s.key] or {}
 		local have = {}
 		for _, e in ipairs(list) do have[e[1]] = true end

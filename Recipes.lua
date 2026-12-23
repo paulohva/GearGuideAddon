@@ -6,7 +6,7 @@
 -- reputation the recipe needs. The names are only shown until the game sends its own.
 local _, ns = ...
 local D = ns.Data
-D.RECIPES_CHECKED = "2026-12-12"
+D.RECIPES_CHECKED = "2026-12-23"
 D.CRAFT = {
 	[12632] = { prof = "LW", spell = 16661, mats = { { 8170, 20, "Rugged Leather" }, { 12810, 4, "Enchanted Leather" }, { 7080, 4, "Essence of Water" }, { 12361, 4, "Blue Sapphire" }, { 14341, 1, "Rune Thread" } }, recipe = 12703, skill = 270, how = { "drop", "vendor" }, from = { "Magnus Frostwake" } }, -- Storm Gauntlets
 	[12640] = { prof = "BS", spell = 16729, mats = { { 12359, 80, "Thorium Bar" }, { 12360, 12, "Arcanite Bar" }, { 8146, 40, "Wicked Claw" }, { 12361, 10, "Blue Sapphire" }, { 12800, 4, "Azerothian Diamond" } }, recipe = 12717, skill = 300, how = { "drop" } }, -- Lionheart Helm
@@ -57,6 +57,13 @@ D.CRAFT = {
 	[252488] = { prof = "LW", spell = 1254965, mats = { { 15564, 1, "Rugged Armor Kit" }, { 11176, 2, "Dream Dust" }, { 9206, 2, "Elixir of Greater Strength" }, { 249429, 1, "Pristine Scale" }, { 248824, 1, "Fel Hide" } }, recipe = 252942, skill = 235, how = { "vendor" } }, -- Forceful Rugged Armor Kit
 	[10548] = { prof = "ENG", spell = 12620, mats = { { 10559, 1, "Mithril Tube" }, { 7910, 1, "Star Ruby" }, { 6037, 2, "Truesilver Bar" } }, recipe = 10608, skill = 240, how = { "drop" } }, -- Sniper Scope
 	[10546] = { prof = "ENG", spell = 12597, mats = { { 10559, 1, "Mithril Tube" }, { 7909, 2, "Aquamarine" }, { 4304, 2, "Thick Leather" } }, recipe = 10602, skill = 210, how = { "vendor" } }, -- Deadly Scope
+	[252462] = { prof = "LW", spell = 1255074, mats = { { 8173, 1, "Thick Armor Kit" }, { 11137, 2, "Vision Dust" }, { 3827, 2, "Mana Potion" } }, recipe = 252833, skill = 185, how = { "quest", "vendor" }, from = { "Leather Technique" } }, -- Mystic Thick Armor Kit
+	[252463] = { prof = "LW", spell = 1255073, mats = { { 8173, 1, "Thick Armor Kit" }, { 11137, 2, "Vision Dust" }, { 3391, 2, "Elixir of Ogre Strength" } }, recipe = 252834, skill = 185, how = { "vendor" } }, -- Forceful Thick Armor Kit
+	[15564] = { prof = "LW", spell = 19058, mats = { { 8170, 5, "Rugged Leather" } }, noRecipe = true }, -- Rugged Armor Kit
+	[8173] = { prof = "LW", spell = 10487, mats = { { 4304, 5, "Thick Leather" }, { 4291, 1, "Silken Thread" } }, noRecipe = true }, -- Thick Armor Kit
+	[4265] = { prof = "LW", spell = 3780, mats = { { 4234, 5, "Heavy Leather" }, { 2321, 1, "Fine Thread" } }, noRecipe = true }, -- Heavy Armor Kit
+	[2313] = { prof = "LW", spell = 2165, mats = { { 2319, 4, "Medium Leather" }, { 2320, 1, "Coarse Thread" } }, noRecipe = true }, -- Medium Armor Kit
+	[4407] = { prof = "ENG", spell = 3979, mats = { { 4371, 1, "Bronze Tube" }, { 1529, 1, "Jade" }, { 3864, 1, "Citrine" } }, recipe = 13310, skill = 180, how = { "vendor" } }, -- Accurate Scope
 }
 D.ENCH_CRAFT = {
 	[20034] = { mats = { { 14344, 4, "Large Brilliant Shard" }, { 12811, 2, "Righteous Orb" } }, scroll = 273566, recipe = 16252, skill = 300, how = { "drop" }, from = { "Scarlet Spellbinder" } }, -- Enchant Weapon - Crusader
@@ -121,4 +128,26 @@ D.ENCH_CRAFT = {
 	[1328948] = { mats = { { 11178, 2, "Large Radiant Shard" }, { 11176, 8, "Dream Dust" }, { 11175, 2, "Greater Nether Essence" }, { 12361, 1, "Blue Sapphire" } }, scroll = 289559, recipe = 289560, skill = 280, how = { "vendor" } }, -- Enchant Boots - Speed
 	[13890] = { mats = { { 11177, 1, "Small Radiant Shard" }, { 7909, 1, "Aquamarine" }, { 11174, 1, "Lesser Nether Essence" } }, scroll = 273530, trainer = true }, -- Enchant Boots - Minor Speed
 	[20017] = { mats = { { 11176, 6, "Dream Dust" } }, scroll = 273554, recipe = 16217, skill = 265, how = { "vendor" } }, -- Enchant Shield - Greater Stamina
+	[13746] = { mats = { { 11137, 1, "Vision Dust" } }, scroll = 273518, trainer = true }, -- Enchant Cloak - Greater Defense
+	[13858] = { mats = { { 11137, 3, "Vision Dust" } }, scroll = 273526, trainer = true }, -- Enchant Chest - Superior Stamina
+	[13640] = { mats = { { 11083, 2, "Soul Dust" } }, scroll = 273501, trainer = true }, -- Enchant Chest - Greater Stamina
+	[13917] = { mats = { { 11175, 1, "Greater Nether Essence" } }, scroll = 273534, trainer = true }, -- Enchant Chest - Superior Intellect
+	[13663] = { mats = { { 11134, 1, "Lesser Mystic Essence" } }, scroll = 273511, trainer = true }, -- Enchant Chest - Greater Intellect
+	[13945] = { mats = { { 11176, 3, "Dream Dust" } }, scroll = 273542, recipe = 11225, skill = 245, how = { "drop" } }, -- Enchant Bracer - Greater Stamina
+	[13648] = { mats = { { 11083, 3, "Soul Dust" } }, trainer = true }, -- Enchant Bracer - Stamina
+	[13661] = { mats = { { 11137, 1, "Vision Dust" } }, scroll = 273510, trainer = true }, -- Enchant Bracer - Strength
+	[13822] = { mats = { { 11174, 1, "Lesser Nether Essence" } }, trainer = true }, -- Enchant Bracer - Intellect
+	[13846] = { mats = { { 11174, 1, "Lesser Nether Essence" }, { 11137, 1, "Vision Dust" } }, scroll = 273525, recipe = 11204, skill = 220, how = { "drop" } }, -- Enchant Bracer - Greater Spirit
+	[13642] = { mats = { { 11134, 1, "Lesser Mystic Essence" } }, scroll = 273502, trainer = true }, -- Enchant Bracer - Spirit
+	[13887] = { mats = { { 11174, 1, "Lesser Nether Essence" }, { 11137, 2, "Vision Dust" } }, scroll = 273529, trainer = true }, -- Enchant Gloves - Strength
+	[13836] = { mats = { { 11137, 2, "Vision Dust" } }, scroll = 273523, trainer = true }, -- Enchant Boots - Stamina
+	[13644] = { mats = { { 11083, 2, "Soul Dust" } }, scroll = 273503, trainer = true }, -- Enchant Boots - Lesser Stamina
+	[13637] = { mats = { { 11083, 1, "Soul Dust" } }, scroll = 273500, trainer = true }, -- Enchant Boots - Lesser Agility
+	[13817] = { mats = { { 11137, 2, "Vision Dust" } }, recipe = 11202, skill = 210, how = { "drop" } }, -- Enchant Shield - Stamina
+	[13631] = { mats = { { 11134, 1, "Lesser Mystic Essence" } }, scroll = 273498, trainer = true }, -- Enchant Shield - Lesser Stamina
+	[13943] = { mats = { { 11178, 1, "Large Radiant Shard" }, { 11175, 1, "Greater Nether Essence" } }, scroll = 273541, trainer = true }, -- Enchant Weapon - Greater Striking
+	[13693] = { mats = { { 11135, 1, "Greater Mystic Essence" }, { 11139, 1, "Large Glowing Shard" } }, scroll = 273514, trainer = true }, -- Enchant Weapon - Striking
+	[13937] = { mats = { { 11178, 1, "Large Radiant Shard" }, { 11176, 1, "Dream Dust" } }, scroll = 273538, trainer = true }, -- Enchant 2H Weapon - Greater Impact
+	[13695] = { mats = { { 11137, 2, "Vision Dust" }, { 11139, 1, "Large Glowing Shard" } }, scroll = 273515, trainer = true }, -- Enchant 2H Weapon - Impact
+	[7793] = { mats = { { 10938, 4, "Lesser Magic Essence" } }, scroll = 273474, recipe = 6349, skill = 100, how = { "vendor" } }, -- Enchant 2H Weapon - Lesser Intellect
 }
