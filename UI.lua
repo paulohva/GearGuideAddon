@@ -543,14 +543,18 @@ local function EnchantPrice(id)
 end
 
 -- one enchant on one line: colored label, white name, light-grey effect, then how to get it and the price
--- buy: when it's for sale on the auction house, only its price there, without how to make it (the low-cost one)
-local function EnchantLine(label, color, id, buy)
+-- buy: when it's for sale on the auction house for a low-cost price, only its price there, without how to make it
+-- (the low-cost one); applied: it's the one on the item, nothing to buy or make
+local function EnchantLine(label, color, id, buy, applied)
 	if not id then return nil end
 	local def = D.ENCH[id]
 	if not def then return color .. label .. "|r " .. id end
+	if applied then
+		return color .. label .. "|r |cffffffff" .. ns.EnchantName(id) .. "|r: |cffd8d8d8" .. def.fx .. "|r  |cff40ff40" .. T("aplicado", "applied") .. "|r"
+	end
 	local price, age
 	if buy then price, age = ns.EnchantAuction(id) end
-	if price then
+	if price and price <= ns.LOW_MAX then
 		return color .. label .. "|r |cffffffff" .. ns.EnchantName(id) .. "|r: |cffd8d8d8" .. def.fx .. "|r\n|cffffd100"
 			.. (def.spell and T("Pergaminho pronto no leilão: ", "Ready scroll on the auction house: ") or T("Pronto no leilão: ", "Ready on the auction house: "))
 			.. ns.Money(price) .. "|r" .. SeenText(age)
@@ -564,8 +568,8 @@ local function EnchantLine(label, color, id, buy)
 end
 
 local function EnchantTab(p)
-	local note = T("Ótimo: o melhor para a especialização. Baixo custo: um menor, de materiais baratos; de preferência um que esteja à venda pronto no leilão.",
-		"Best: the top pick for the spec. Low cost: a smaller one, made of cheap reagents; one for sale ready on the auction house when there is any.")
+	local note = T("Ótimo: o melhor para a especialização. Baixo custo: um menor, de até 2 de ouro; de preferência um que esteja à venda pronto no leilão.",
+		"Best: the top pick for the spec. Low cost: a smaller one, up to 2 gold; one for sale ready on the auction house when there is any.")
 	if D.ENCHANTS_NOTE[p.spec.key] then note = note .. " " .. D.ENCHANTS_NOTE[p.spec.key] end
 	if p.level < 60 then
 		note = note .. " " .. T("A lista pensa no nível 60: subindo de nível, o baixo custo basta, porque o item vai ser trocado logo.",
@@ -576,7 +580,7 @@ local function EnchantTab(p)
 	if #list == 0 then Empty(T("Ainda não há encantamentos para esta especialização.", "No enchants for this spec yet.")) end
 	for _, e in ipairs(list) do
 		local state = (e.state == "best" and T("|cff40ff40ideal|r", "|cff40ff40ideal|r"))
-			or (e.state == "low" and T("|cffffd100baixo custo|r", "|cffffd100low cost|r"))
+			or (e.state == "low" and T("|cff66b3ffbaixo custo aplicado|r", "|cff66b3fflow cost applied|r"))
 			or (e.state == "alt" and T("|cffffd100boa alternativa|r", "|cffffd100good alternative|r"))
 			or (e.state == "other" and (T("|cffff8040outro|r", "|cffff8040another|r") .. (e.text and (" |cffa0a0a0(" .. e.text .. ")|r") or "")))
 			or (e.state == "none" and T("|cffff8040falta|r", "|cffff8040missing|r"))
@@ -584,35 +588,51 @@ local function EnchantTab(p)
 		if e.fromRole then state = state .. " |cffa0a0a0" .. T("(fora da lista da especialização: o melhor do papel)", "(not on the spec's list: the role's best)") .. "|r" end
 		Item({
 			icon = e.link and ItemIcon(e.link) or ICON_SLOT, link = e.link,
-			color = (e.link and e.state ~= "best") and COLOR.warn or COLOR.gray,
+			color = (e.state == "low" and COLOR.easy) or ((e.link and e.state ~= "best") and COLOR.warn) or COLOR.gray,
 			title = ns.SlotName(e.slot) .. "  " .. state,
 			-- both on the same font size, told apart by the label's color (green best, blue low cost)
 			text = (EnchantLine(T("Ótimo:", "Best:"), "|cff40ff40", e.best) or "")
-				.. "\n" .. (EnchantLine(T("Baixo custo:", "Low cost:"), "|cff66b3ff", e.low, true)
-					or ("|cff66b3ff" .. T("Baixo custo:", "Low cost:") .. "|r |cff808080" .. T("nenhum para este espaço", "none for this slot") .. "|r")),
+				.. "\n" .. (EnchantLine(T("Baixo custo:", "Low cost:"), "|cff66b3ff", e.state == "low" and e.now or e.low, true, e.state == "low")
+					or ("|cff66b3ff" .. T("Baixo custo:", "Low cost:") .. "|r |cff808080"
+						.. (#e.lows > 0 and T("nenhum até 2 de ouro para este item", "none up to 2 gold for this item") or T("nenhum para este espaço", "none for this slot")) .. "|r")),
 		})
 	end
 end
 
-local function ConsRows(p, list)
-	for _, c in ipairs(list) do
-		local parts = {}
-		if c.have > 0 then
-			parts[#parts + 1] = "|cff40ff40" .. string.format(T("você tem %d", "you have %d"), c.have) .. (c.inBank > 0 and string.format(T(" (%d no banco)", " (%d in the bank)"), c.inBank) or "") .. "|r"
-		end
-		if c.minLevel and c.minLevel > p.level then parts[#parts + 1] = string.format(T("|cffff8040a partir do nível %d|r", "|cffff8040from level %d|r"), c.minLevel) end
-		local price = ns.Price(c.id)
-		if price then parts[#parts + 1] = T("leilão ", "auction ") .. ns.Money(price) end
-		Item({
-			icon = ItemIcon(c.id), link = c.id,
-			color = (c.minLevel and c.minLevel > p.level) and COLOR.gray or COLOR.good,
-			title = QualityColor(c.quality) .. (c.name or ("item " .. c.id)) .. "|r  |cffa0a0a0" .. (D.CONS_CAT[c.cat] or "") .. "|r",
-			text = c.fx,
-			-- a check when you already have some (bags or bank); the count is in the line below
-			state = c.have > 0 and CHECK or nil,
-			sub = #parts > 0 and table.concat(parts, " · ") or nil,
-		})
+-- one list, a line per kind of consumable (asked in game): what the character has with how many, or, when it has none,
+-- the best one and a low-cost one
+local function ConsName(c) return QualityColor(c.quality) .. (c.name or ("item " .. c.id)) .. "|r" end
+local function ConsRow(row)
+	local lines = {}
+	local function Offer(label, color, c)
+		lines[#lines + 1] = color .. label .. "|r " .. ConsName(c) .. ": |cffd8d8d8" .. c.fx .. "|r"
+			.. (c.price and ("  |cffffd100" .. ns.Money(c.price) .. "|r") or "")
 	end
+	local function Has(c)
+		return ConsName(c) .. ": |cffd8d8d8" .. c.fx .. "|r  |cff40ff40" .. string.format(T("você tem %d", "you have %d"), c.count) .. "|r"
+			.. (c.inBank > 0 and (" |cffa0a0a0" .. string.format(T("(%d no banco)", "(%d in the bank)"), c.inBank) .. "|r") or "")
+	end
+	local ok = #row.have > 0
+	if ok then
+		for _, c in ipairs(row.have) do lines[#lines + 1] = Has(c) end
+	else
+		if row.bestCheap then
+			Offer(T("Ótimo e baixo custo:", "Best and low cost:"), "|cff40ff40", row.best)
+		else
+			Offer(T("Ótimo:", "Best:"), "|cff40ff40", row.best)
+			if row.low then Offer(T("Baixo custo:", "Low cost:"), "|cff66b3ff", row.low) end
+		end
+		for _, c in ipairs(row.weak) do lines[#lines + 1] = "|cffa0a0a0" .. T("Fraco para o seu nível:", "Weak for your level:") .. "|r " .. Has(c) end
+	end
+	local shown = row.have[1] or row.best
+	local n = 0
+	for _, c in ipairs(row.have) do n = n + c.count end
+	Item({
+		icon = ItemIcon(shown.id), link = shown.id, color = ok and COLOR.good or COLOR.warn,
+		title = ns.ConsFamilyName(row.key) .. "  " .. (ok and ("|cff40ff40" .. string.format(T("tem %d", "have %d"), n) .. "|r") or T("|cffff8040não tem|r", "|cffff8040none|r")),
+		text = table.concat(lines, "\n"),
+		state = ok and CHECK or nil,
+	})
 end
 
 -- Guia: what isn't about one item (asked in game): what is left to do, where the upgrades are, and the dungeons,
@@ -686,32 +706,44 @@ local function GuideTab(p)
 	end
 end
 
+-- until the game sends the items the list would show without names and change a moment later (seen in game), so the
+-- tab waits for them, CONS_WAIT seconds at most (some never come)
+local CONS_WAIT = 6
+local consFor, consSince
+local function ConsLoading(p, waiting, total)
+	if waiting == 0 then return false end
+	local now = (GetTime and GetTime()) or time()
+	if consFor ~= p.spec.key then
+		consFor, consSince = p.spec.key, now
+		C_Timer.After(CONS_WAIT + 0.5, function() if ns.Refresh then ns.Refresh() end end)
+	end
+	if now - consSince >= CONS_WAIT then return false end
+	Section(T("Carregando consumíveis...", "Loading consumables..."))
+	Item({
+		icon = "Interface\\Icons\\INV_Misc_PocketWatch_01", color = COLOR.easy,
+		title = T("Vendo quais servem para o seu nível.", "Checking which ones your level can use."),
+		text = string.format(T("O jogo já mandou %d de %d itens.", "The game has sent %d of %d items."), total - waiting, total),
+	})
+	return true
+end
+
 local function ConsTab(p)
-	local best, low = ns.Consumables(p)
-	-- only what this level can use (the lists are for level 60)
-	local hidden = 0
-	local function Usable(list)
-		local out = {}
-		for _, c in ipairs(list) do
-			if c.minLevel and c.minLevel > p.level then hidden = hidden + 1 else out[#out + 1] = c end
-		end
-		return out
-	end
-	best, low = Usable(best), Usable(low)
-	local note = D.CONS_NOTE
-	if hidden > 0 then
-		note = note .. " " .. string.format(T("A lista pensa no nível 60: só aparecem os que você já pode usar (mais %d com o nível).",
-			"The list plans for level 60: only the ones you can use now show up (%d more as you level)."), hidden)
-	end
+	local rows, later, waiting, total = ns.Consumables(p)
+	if ConsLoading(p, waiting, total) then return end
+	local ok = 0
+	for _, row in ipairs(rows) do if #row.have > 0 then ok = ok + 1 end end
+	local note = string.format(T("Você tem %d de %d tipos. Baixo custo: até %s cada; comida e bebida, até %s.", "You have %d of %d kinds. Low cost: up to %s each; food and drink, up to %s."),
+		ok, #rows, ns.Money(ns.ConsLimit(p)), ns.Money(ns.ConsLimit(p, "food")))
+	if not ns.BankSeen() then note = note .. " " .. T("Abra o banco uma vez para contar o que está guardado.", "Open the bank once to count what's stored there.") end
 	if not ns.HasPrices() then note = note .. " " .. T("Com o Auctionator, aparece o preço do seu leilão.", "With Auctionator, your auction house price shows up.") end
-	local none = hidden > 0 and T("Nada para o seu nível ainda.", "Nothing for your level yet.")
-		or T("Nada para esta especialização ainda.", "Nothing for this spec yet.")
-	Section(string.format(T("Ótimo para %s", "Best for %s"), p.spec.name), note)
-	if #best == 0 then Empty(none) end
-	ConsRows(p, best)
-	Section(T("Baixo custo", "Low cost"), T("Mais baratos ou mais fáceis de achar.", "Cheaper or easier to find."))
-	if #low == 0 then Empty(none) end
-	ConsRows(p, low)
+	Section(string.format(T("Consumíveis para %s", "Consumables for %s"), p.spec.name), note .. "\n" .. D.CONS_NOTE)
+	if #rows == 0 then Empty(T("Nada para o seu nível ainda.", "Nothing for your level yet.")) end
+	for _, row in ipairs(rows) do ConsRow(row) end
+	if #later > 0 then
+		local parts = {}
+		for _, l in ipairs(later) do parts[#parts + 1] = string.format(T("%s (nível %d)", "%s (level %d)"), ns.ConsFamilyName(l.key), l.level) end
+		Empty(T("Mais tarde: ", "Later: ") .. table.concat(parts, ", ") .. ".")
+	end
 end
 
 ----------------------------------------------------------------------------------------------------
@@ -757,6 +789,13 @@ local function UpdateHeader(p)
 	header.pvp.label:SetShown(showPvp)
 	header.pvp:SetChecked(ns.PvPOn())
 	header.pvp.label:SetText(T("Itens de JxJ", "PvP items"))
+	local dps = p.spec.role == "tank" and (p.spec.statsOf or (D.TANK_DPS[p.spec.key] and D.TANK_DPS[p.spec.key].statsOf))
+	header.tank:SetShown(dps and true or false)
+	header.tank.label:SetShown(dps and true or false)
+	header.tank:SetChecked(ns.TankDps())
+	header.tank.label:SetText(dps and string.format(T("Atributos de %s", "%s stats"), dps) or "")
+	header.reload:SetShown(showPvp and ns.HasAuctionData())
+	header.reload:SetText(T("Atualizar leilão", "Update auctions"))
 end
 
 local function SpecMenu(owner)
@@ -828,6 +867,38 @@ local function BuildHeader()
 	pvp.label = header:CreateFontString(nil, "ARTWORK", "GameFontHighlightSmall")
 	pvp.label:SetPoint("RIGHT", pvp, "LEFT", -2, 0)
 	header.pvp = pvp
+	-- tanks: damage stats on or off, on the same line, on every tab (asked in game)
+	local tank = CreateFrame("CheckButton", nil, header)
+	tank:SetSize(20, 20)
+	tank:SetPoint("TOPRIGHT", -110, -27)
+	tank:SetNormalTexture("Interface\\Buttons\\UI-CheckBox-Up")
+	tank:SetPushedTexture("Interface\\Buttons\\UI-CheckBox-Down")
+	tank:SetHighlightTexture("Interface\\Buttons\\UI-CheckBox-Highlight", "ADD")
+	tank:SetCheckedTexture("Interface\\Buttons\\UI-CheckBox-Check")
+	tank:SetScript("OnClick", function(self) ns.SetTankDps(self:GetChecked() and true or false) end)
+	tank:SetScript("OnEnter", function(self)
+		GameTooltip:SetOwner(self, "ANCHOR_LEFT")
+		GameTooltip:SetText(T("Continua tanque (com escudo, se a classe usa), mas os itens, encantamentos e consumíveis seguem os atributos de dano. O escudo é escolhido pela armadura.",
+			"Still a tank (with a shield, if the class uses one), but items, enchants and consumables follow the damage stats. The shield is picked by its armor."), 1, 1, 1, 1, true)
+		GameTooltip:Show()
+	end)
+	tank:SetScript("OnLeave", function() GameTooltip:Hide() end)
+	tank.label = header:CreateFontString(nil, "ARTWORK", "GameFontHighlightSmall")
+	tank.label:SetPoint("RIGHT", tank, "LEFT", -2, 0)
+	header.tank = tank
+	-- reads Auctionator's prices again, above the PvP box, on the same tab (asked in game)
+	local reload = CreateFrame("Button", nil, header, "UIPanelButtonTemplate")
+	reload:SetSize(130, 22)
+	reload:SetPoint("TOPRIGHT", -2, -2)
+	reload:SetScript("OnClick", function() ns.AuctionReload() end)
+	reload:SetScript("OnEnter", function(self)
+		GameTooltip:SetOwner(self, "ANCHOR_LEFT")
+		GameTooltip:SetText(T("Procura de novo itens melhores à venda, com os preços que o Auctionator tem agora. Depois de uma varredura isso acontece sozinho.",
+			"Searches again for better items for sale, with the prices Auctionator has now. After a scan this happens by itself."), 1, 1, 1, 1, true)
+		GameTooltip:Show()
+	end)
+	reload:SetScript("OnLeave", function() GameTooltip:Hide() end)
+	header.reload = reload
 end
 
 ----------------------------------------------------------------------------------------------------
@@ -1159,7 +1230,8 @@ local function Why(id)
 		return
 	end
 	if why == "twohand" then
-		print(string.format(T("  arma de duas mãos, e %s luta com duas armas: fica de fora.", "  a two-hander, and %s fights with two weapons: left out."), p.spec.name))
+		print(string.format(p.spec.shield and T("  arma de duas mãos, e %s luta com escudo: fica de fora.", "  a two-hander, and %s fights with a shield: left out.")
+			or T("  arma de duas mãos, e %s luta com duas armas: fica de fora.", "  a two-hander, and %s fights with two weapons: left out."), p.spec.name))
 		return
 	end
 	if why == "armor" then

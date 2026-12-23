@@ -59,6 +59,10 @@ D.CRAFT = {
 	[10546] = { prof = "ENG", spell = 12597, mats = { { 10559, 1, "Mithril Tube" }, { 7909, 2, "Aquamarine" }, { 4304, 2, "Thick Leather" } }, recipe = 10602, skill = 210, how = { "vendor" } }, -- Deadly Scope
 	[252462] = { prof = "LW", spell = 1255074, mats = { { 8173, 1, "Thick Armor Kit" }, { 11137, 2, "Vision Dust" }, { 3827, 2, "Mana Potion" } }, recipe = 252833, skill = 185, how = { "quest", "vendor" }, from = { "Leather Technique" } }, -- Mystic Thick Armor Kit
 	[252463] = { prof = "LW", spell = 1255073, mats = { { 8173, 1, "Thick Armor Kit" }, { 11137, 2, "Vision Dust" }, { 3391, 2, "Elixir of Ogre Strength" } }, recipe = 252834, skill = 185, how = { "vendor" } }, -- Forceful Thick Armor Kit
+	[252452] = { prof = "LW", spell = 1255096, mats = { { 4265, 1, "Heavy Armor Kit" }, { 11083, 2, "Soul Dust" }, { 3385, 2, "Lesser Mana Potion" } }, recipe = 252811, skill = 135, how = { "vendor" } }, -- Mystic Heavy Armor Kit
+	[252453] = { prof = "LW", spell = 1255095, mats = { { 4265, 1, "Heavy Armor Kit" }, { 11083, 2, "Soul Dust" }, { 6662, 2, "Elixir of Giant Growth" } }, recipe = 252812, skill = 135, how = { "vendor" } }, -- Forceful Heavy Armor Kit
+	[252436] = { prof = "LW", spell = 1255124, mats = { { 2313, 1, "Medium Armor Kit" }, { 10940, 2, "Strange Dust" }, { 2455, 2, "Minor Mana Potion" } }, recipe = 252783, skill = 80, how = { "vendor" } }, -- Mystic Medium Armor Kit
+	[252437] = { prof = "LW", spell = 1255123, mats = { { 2313, 1, "Medium Armor Kit" }, { 10940, 2, "Strange Dust" }, { 2454, 2, "Elixir of Minor Strength" } }, recipe = 252784, skill = 80, how = { "vendor" } }, -- Forceful Medium Armor Kit
 	[15564] = { prof = "LW", spell = 19058, mats = { { 8170, 5, "Rugged Leather" } }, noRecipe = true }, -- Rugged Armor Kit
 	[8173] = { prof = "LW", spell = 10487, mats = { { 4304, 5, "Thick Leather" }, { 4291, 1, "Silken Thread" } }, noRecipe = true }, -- Thick Armor Kit
 	[4265] = { prof = "LW", spell = 3780, mats = { { 4234, 5, "Heavy Leather" }, { 2321, 1, "Fine Thread" } }, noRecipe = true }, -- Heavy Armor Kit

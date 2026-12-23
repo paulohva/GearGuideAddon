@@ -2,7 +2,8 @@
 -- and that beats what is worn. Auctionator keeps one entry per item ("12345") and per random suffix
 -- ("gr:12345:4", 4 = "of the Owl", the bonus id in Auctionator.Utilities.SuffixBonusIDs), with the cheapest price
 -- of its last scan. The list is built a few items per frame (there are thousands), kept until the gear, level,
--- spec or Auctionator's data change, and the window redraws when it is ready.
+-- spec or Auctionator's data change (it tells when a scan or search ends), or until ns.AuctionReload (the button on
+-- the Equipamentos tab), and the window redraws when it is ready.
 --   ns.AuctionUpgrades(p, skip, listsReady) list, state, progress
 --     list: { link, id, key, slot, delta, pct, diff, price, age, minLevel }
 --     state: nil (no Auctionator) | "lists" (waiting for the lists above to load) | "building" | "ready"
@@ -60,12 +61,15 @@ end
 -- gear by item string without the name: the name in a link is empty while the game has the item out of its
 -- memory, and that made the search start over and over (seen in game)
 -- what the last search did with each item it looked at, for /wellgeared porque: "old" (days), "missing",
--- "quality", "level", "role", "twohand", "armor", "worse" (pct), "better" (pct)
+-- "quality", "level", "role", "twohand", "offhand", "armor", "worse" (pct), "better" (pct)
 local reasons = {}
 local function Note(id, why, n) reasons[id] = { why = why, n = n } end
 
+-- goes up when Auctionator's prices change: a scan of items it already knew keeps the number of entries (seen in game)
+local dataVersion = 0
+
 local function Signature(p, eq, d)
-	local parts = { p.spec.key, p.level }
+	local parts = { p.spec.key, p.level, dataVersion }
 	for slot = 1, 19 do
 		local link = eq[slot] and eq[slot].link
 		parts[#parts + 1] = link and (link:match("item:[%-%d:]+") or link) or ""
@@ -198,6 +202,33 @@ local function Build(p, d, sig)
 	C_Timer.After(0, Step)
 end
 
+-- searches again with Auctionator's data of now (a search under way goes on instead)
+function ns.AuctionReload()
+	if not DB() or state.building then return end
+	dataVersion = dataVersion + 1
+	if ns.Refresh then ns.Refresh() end
+end
+
+-- Auctionator says when a scan or a search on the auction house changed its prices; a page of results after the
+-- other counts once, 2 seconds after the last
+local updates = 0
+local function PricesChanged()
+	updates = updates + 1
+	local mine = updates
+	C_Timer.After(2, function()
+		if mine ~= updates then return end
+		dataVersion = dataVersion + 1
+		if ns.Refresh then ns.Refresh() end
+	end)
+end
+ns.OnReady(function()
+	local v1 = Auctionator and Auctionator.API and Auctionator.API.v1
+	if v1 and v1.RegisterForDBUpdate then pcall(v1.RegisterForDBUpdate, "Well Geared", PricesChanged) end
+end)
+
+-- is there Auctionator data to search?
+function ns.HasAuctionData() return DB() ~= nil end
+
 -- one line for /wellgeared porque: what the auction house search did with the item
 function ns.AuctionWhy(id)
 	local T = ns.T
@@ -215,6 +246,7 @@ function ns.AuctionWhy(id)
 	elseif r.why == "level" then what = string.format(T("ficou de fora: nível %s", "left out: level %s"), tostring(r.n))
 	elseif r.why == "role" then what = T("ficou de fora: item de conjurador", "left out: a caster's item")
 	elseif r.why == "twohand" then what = T("ficou de fora: arma de duas mãos", "left out: a two-hander")
+	elseif r.why == "offhand" then what = T("ficou de fora: a mão secundária é do escudo", "left out: the off hand is for the shield")
 	elseif r.why == "armor" then what = T("ficou de fora: tecido ou couro", "left out: cloth or leather")
 	elseif r.why == "worse" then what = string.format(T("ficou de fora: não ganha do equipado (%s)", "left out: doesn't beat what you wear (%s)"), r.n and string.format("%+.1f%%", r.n) or "-")
 	else what = string.format(T("entrou na busca: %+.1f%% (no leilão aparece o melhor de cada espaço)", "made the search: %+.1f%% (the auction section shows the best per slot)"), r.n or 0) end

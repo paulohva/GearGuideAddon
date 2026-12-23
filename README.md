@@ -20,8 +20,10 @@ what is in your bags and bank, your class, level and talents, and shows:
   lists the best item per slot for sale in the last 7 days (blue or better, usable at your level).
 - **Crafted items** (Gear tab): the profession and skill, where the recipe comes from, and the reagents with their
   cost (with Auctionator).
-- **Consumables:** flasks, elixirs, food, weapon oils and potions, as **best** and **low cost**, only the ones
-  your level can use, with a check and how many you have, and your auction house price (with Auctionator).
+- **Consumables:** one list for your level with flasks, elixirs, food, stones, oils, scrolls and potions, a line per
+  kind: what you have and how many, or the **best** and a **low-cost** one when you have none, with your auction
+  house price (with Auctionator).
+- **Tanks:** a box next to the spec uses the damage stats (Fury, Retribution or cat) and keeps the shield.
 - **Guide:** what is left to do, the places and reputations with the most upgrades for you, and the dungeons,
   vendors and reputations for your level and the next ones.
 

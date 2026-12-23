@@ -297,8 +297,17 @@ function ns.Player()
 	end
 	local points
 	if not spec then spec, points = ns.AutoSpec(class) end
+	if spec and spec.role == "tank" and me and me.tankDps then spec = D.TANK_DPS[spec.key] or spec end
 	return { class = class, level = level, spec = spec, auto = auto, points = points or TalentPoints(),
 		faction = UnitFactionGroup and UnitFactionGroup("player") or nil }
+end
+
+-- a tank with damage stats (Score.lua, D.TANK_DPS): a box in the window, kept per character
+function ns.TankDps() return me and me.tankDps or false end
+function ns.SetTankDps(on)
+	if not me then return end
+	me.tankDps = on and true or nil
+	if ns.OnDataChanged then ns.OnDataChanged() end
 end
 
 function ns.SetSpec(key)
