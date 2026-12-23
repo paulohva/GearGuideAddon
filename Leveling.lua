@@ -213,7 +213,7 @@ Dungeon("excav", 24, 29, {
 	{ "Shadetooth", false, { { 273025, "Raptorclaw Greaves" }, { 273027, "Raptor's Gaze" }, { 273026, "Garb of Florid Feathers" } } },
 	{ "Relic Guardian", false, { { 273030, "Ring of Power Regulation" }, { 273029, "Golemsight Long Gun" }, { 273028, "Reliquary Mantle" } } },
 })
-Dungeon("dalaran", 28, 34, {
+Dungeon("dalaran", 28, 33, {
 	{ "Atrexis the Grave Knight", false, { { 273036, "Graveweave Bindings" }, { 273032, "Bonebinder's Signet" }, { 273033, "Gravespike Repeater" } } },
 	{ "Lyn the Ignored", false, { { 273055, "Bonepile Gaze" }, { 273054, "Cartilage Shapers" }, { 273053, "Tendonscraper Dagger" } } },
 	{ "Arcane Anomaly", false, { { 273035, "Mana-Warped Chain Shirt" }, { 273034, "Ephemeral Grips" }, { 273031, "Runemender's Seal" } } },
@@ -270,7 +270,7 @@ Dungeon("smcath", 35, 45, {
 	{ "High Inquisitor Whitemane", false, { { 7722, "Triune Amulet" }, { 7720, "Whitemane's Chapeau" }, { 7721, "Hand of Righteousness" } } },
 	{ "High Inquisitor Fairbanks", false, { { 19509, "Dusty Mail Boots" }, { 19508, "Branded Leather Bracers" }, { 19507, "Inquisitor's Shawl" } } },
 })
-Dungeon("kroldok", 40, 45, {
+Dungeon("kroldok", 40, 55, {
 	{ "Slavecrusher Grox", false, { { 274997, "Chain of Binding" }, { 274995, "Slavecrusher Scepter" }, { 274996, "Resistance Breaker Spaulder" } } },
 	{ "Twilight Commander Zarmok", false, { { 274999, "Shadecaster's Leggings" }, { 274998, "Shadowlight Athame" }, { 275000, "Zarmok's Plated Signet" } } },
 	{ "War Handler Ashka", false, { { 275001, "Bloodied Gutslicer" }, { 275002, "War Handler's Gaze" }, { 275003, "Worgbinder's Treads" } } },
