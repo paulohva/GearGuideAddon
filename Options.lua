@@ -1,5 +1,5 @@
 -- Well Geared options: Options > AddOns > Well Geared, or under Zul's Toolkit when it's installed
--- (minimap button, PvP items in the upgrades, language). The panel is built once, in the language of
+-- (levels of the suggested items, minimap button, PvP items in the upgrades, language). The panel is built once, in the language of
 -- that moment: a new language shows in it after a /reload (the window changes at once).
 -- No search tags or key binding rows: built from addon code they taint the Options search.
 
@@ -42,6 +42,20 @@ local function LanguageDropdown()
 			"Well Geared's language. The window changes at once; this panel, after a /reload. Also: /wellgeared language pt, en or auto."))
 end
 
+-- the levels of the suggested items while levelling: two sliders alike (asked in game)
+local function LevelSlider(key, name, tooltip, default, low, high, get, set, label)
+	if not (Settings.CreateSlider and Settings.CreateSliderOptions) then return end
+	local setting = Settings.RegisterProxySetting(category, "WellGeared_" .. key, VarType("number"), name, default, get, set)
+	local options = Settings.CreateSliderOptions(low, high, 1)
+	if MinimalSliderWithSteppersMixin and MinimalSliderWithSteppersMixin.Label then
+		options:SetLabelFormatter(MinimalSliderWithSteppersMixin.Label.Right, label)
+	end
+	Settings.CreateSlider(category, setting, options, tooltip)
+end
+
+-- the last position of the second slider is no limit (saved as 0)
+local NO_LIMIT = 21
+
 local function Build()
 	if not (Settings and Settings.RegisterVerticalLayoutCategory and Settings.RegisterAddOnCategory) then return end
 	local layout
@@ -59,12 +73,24 @@ local function Build()
 	local function Try(fn, ...) pcall(fn, ...) end
 
 	Try(Checkbox, "minimap", T("Botão no minimapa", "Minimap button"),
-		T("Clique abre o Equipamento, botão direito abre as Melhorias. Também: /wellgeared minimap.",
-			"Click opens Gear, right-click opens Upgrades. Also: /wellgeared minimap."), true,
+		T("Clique abre o Início, botão direito abre os Equipamentos. Também: /wellgeared minimap.",
+			"Click opens Home, right-click opens Gear. Also: /wellgeared minimap."), true,
 		function() return not s.minimapHidden end, function(value) ns.SetMinimapShown(value and true or false) end)
-	Try(Checkbox, "pvp", T("Itens de JxJ nas melhorias", "PvP items in the upgrades"),
-		T("Itens de reputação de campos de batalha e de patentes de honra na aba Melhorias. É a mesma caixa da janela.",
-			"Battleground reputation and honor rank items in the Upgrades tab. It's the same box as in the window."), true,
+	Try(LevelSlider, "above", T("Itens até quantos níveis acima", "Items up to how many levels above"),
+		T("Subindo de nível, até quantos níveis acima do seu a aba Equipamentos sugere itens. Com 0, só o que você já pode usar. O leilão mostra sempre só o que você já pode usar.",
+			"While levelling, how many levels above yours the Gear tab suggests items for. With 0, only what you can already use. The auction house part always shows only what you can already use."),
+		ns.ABOVE_DEFAULT, 0, 10, ns.LevelsAbove, function(value) ns.SetLevels(value, nil) end,
+		function(v) return string.format("%d", v) end)
+	Try(LevelSlider, "below", T("Itens até quantos níveis abaixo", "Items down to how many levels below"),
+		T("Subindo de nível, esconde da aba Equipamentos (e do leilão) os itens de nível muito abaixo do seu, mesmo os que ganham do equipado. No fim do controle, sem limite. No nível 60 não muda nada.",
+			"While levelling, hides from the Gear tab (and its auction house part) the items far below your level, even the ones that beat what you wear. At the end of the slider, no limit. At level 60 it changes nothing."),
+		NO_LIMIT, 1, NO_LIMIT,
+		function() local n = ns.LevelsBelow() return n > 0 and n or NO_LIMIT end,
+		function(value) ns.SetLevels(nil, value < NO_LIMIT and value or 0) end,
+		function(v) return v < NO_LIMIT and string.format("%d", v) or T("sem limite", "no limit") end)
+	Try(Checkbox, "pvp", T("Itens de JxJ nas sugestões", "PvP items in the suggestions"),
+		T("Itens de reputação de campos de batalha e de patentes de honra na aba Equipamentos. É a mesma caixa da janela.",
+			"Battleground reputation and honor rank items in the Gear tab. It's the same box as in the window."), true,
 		function() return ns.PvPOn() end, function(value) ns.SetPvP(value and true or false) end)
 	Try(LanguageDropdown)
 
@@ -76,7 +102,7 @@ ns.OnReady(function() pcall(Build) end)
 -- the slash commands and the window change the same values: keep the panel in step
 function ns.OnOptionsChanged()
 	if not (Settings and Settings.NotifyUpdate) then return end
-	for _, key in ipairs({ "minimap", "pvp", "lang" }) do pcall(Settings.NotifyUpdate, "WellGeared_" .. key) end
+	for _, key in ipairs({ "minimap", "above", "below", "pvp", "lang" }) do pcall(Settings.NotifyUpdate, "WellGeared_" .. key) end
 end
 
 -- opens the panel; false when this client has none for addons

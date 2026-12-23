@@ -7,6 +7,47 @@ local _, ns = ...
 local D = ns.Data
 local T = ns.T
 
+-- tanks with damage stats (a box in the window, asked in game: a Protection warrior with Fury's stats): the tank's
+-- spec with the damage spec's weights, lists, enchants and consumables, still with a shield where the tank has one.
+-- D.TANK_DPS[tank spec key] = the spec to use instead; its own key ("protwar_dps") has its row in every table.
+D.TANK_DPS = {}
+for tankKey, dpsKey in pairs({ protwar = "fury", protpal = "ret", bear = "cat" }) do
+	local tank, dps
+	for _, specs in pairs(D.SPECS) do
+		for _, s in ipairs(specs) do
+			if s.key == tankKey then tank = s elseif s.key == dpsKey then dps = s end
+		end
+	end
+	local spec, key = {}, tankKey .. "_dps"
+	for k, v in pairs(dps) do spec[k] = v end
+	spec.key, spec.name, spec.role, spec.tree = key, tank.name, tank.role, tank.tree
+	spec.shield, spec.minArmor, spec.dualWield, spec.statsOf = tank.shield, tank.minArmor, nil, dps.name
+	D.TANK_DPS[tankKey] = spec
+	for _, t in ipairs({ "LEVEL_W", "LEVEL_ORDER", "STAT_ORDER", "CONS_NEEDS" }) do D[t][key] = D[t][dpsKey] end
+	-- both specs' items; the two-handed list stays out
+	local lists = {}
+	for _, from in ipairs({ dpsKey, tankKey }) do
+		for set, ids in pairs(D.BIS[from] or {}) do
+			if set ~= "alt" and set ~= "def" then
+				local out, have = lists[set] or {}, {}
+				for _, id in ipairs(out) do have[id] = true end
+				for _, id in ipairs(ids) do if not have[id] then out[#out + 1] = id end end
+				lists[set] = out
+			end
+		end
+	end
+	D.BIS[key] = lists
+	-- the damage spec's enchants, and the tank's for the shield
+	local ench, low = {}, {}
+	for _, e in ipairs(D.ENCHANTS[dpsKey] or {}) do ench[#ench + 1] = e end
+	for k, v in pairs(D.ENCH_LOW[dpsKey] or {}) do low[k] = v end
+	if tank.shield then
+		for _, e in ipairs(D.ENCHANTS[tankKey] or {}) do if e[1] == "shield" then ench[#ench + 1] = e end end
+		low.shield = D.ENCH_LOW[tankKey] and D.ENCH_LOW[tankKey].shield
+	end
+	D.ENCHANTS[key], D.ENCH_LOW[key] = ench, low
+end
+
 -- the slots an item can go to
 local LOC = {
 	INVTYPE_HEAD = { 1 }, INVTYPE_NECK = { 2 }, INVTYPE_SHOULDER = { 3 }, INVTYPE_CHEST = { 5 }, INVTYPE_ROBE = { 5 },
@@ -83,27 +124,21 @@ end
 ----------------------------------------------------------------------------------------------------
 -- value of a set
 
--- the cap of a stat for this character (p from ns.Player)
+-- the cap of a stat for this character (p from ns.Player): only at 60, for raid bosses
 local function Cap(p, key)
-	local spec, level = p.spec, p.level
-	local c = spec.caps and spec.caps[key]
+	local c = p.level >= 60 and p.spec.caps and p.spec.caps[key]
 	if not c then return nil end
-	if key == "hit" then
-		if level >= 60 then return c.cap, c.after end
-		-- before 60: same-level mobs (5% melee, 4% spells), minus what the spec's talents give once the
-		-- character has the 31 points of a full tree
-		local points = 0
-		for _, n in ipairs(p.points or {}) do points = points + n end
-		local talent = points >= 31 and ((c.base or c.cap) - c.cap) or 0
-		return math.max(0, ((c.base or 8) >= 17 and 4 or 5) - talent), c.after
-	end
-	if level >= 60 then return c.cap, c.after end
-	return nil
+	return c.cap, c.after
 end
 ns.Cap = Cap
 
+-- the spec's stat weights at a level: its own order while levelling
+local function Weights(spec, level)
+	return level < 60 and D.LEVEL_W[spec.key] or spec.w
+end
+
 function ns.Value(total, p)
-	local w, v = p.spec.w, 0
+	local w, v = Weights(p.spec, p.level), 0
 	for k, n in pairs(total) do
 		local wk = w[k]
 		if wk and n ~= 0 then
@@ -162,10 +197,46 @@ function ns.WrongRole(p, stats)
 	return false
 end
 
+-- an item the spec doesn't fight in: "twohand" (a two-hander for a spec with two weapons, unless one is worn, or for
+-- a tank with a shield) | "offhand" (anything but a shield in the off hand of that tank) |
+-- "armor" (cloth or leather for a mail or plate spec, but for the pieces on the spec's own lists); nil when it's fine
+local ownList = {}
+local function OnOwnList(spec, id)
+	local own = ownList[spec.key]
+	if not own then
+		own = {}
+		for _, ids in pairs(D.BIS[spec.key] or {}) do
+			for _, x in ipairs(ids) do own[x] = true end
+		end
+		ownList[spec.key] = own
+	end
+	return own[id]
+end
+function ns.WrongKind(p, eq, item)
+	local id, loc, _, classID, sub = ns.Instant(item)
+	if p.spec.shield and (loc == "INVTYPE_WEAPONOFFHAND" or loc == "INVTYPE_HOLDABLE") then return "offhand" end
+	if loc == "INVTYPE_2HWEAPON" then
+		if p.spec.shield then return "twohand" end
+		if p.spec.dualWield and DualWield(p) and not (eq[16] and IsTwoHand(eq[16].link)) then return "twohand" end
+	elseif classID == 4 and loc ~= "INVTYPE_CLOAK" and p.spec.minArmor and sub and sub >= 1 and sub < p.spec.minArmor then
+		if not OnOwnList(p.spec, id) then return "armor" end
+	end
+end
+
+-- a tank's shield counts for its armor and block first, its other stats at a part of their weight (asked in game)
+local SHIELD_ARMOR, SHIELD_BLOCK, SHIELD_STATS = 0.05, 0.3, 0.3
+local function ShieldValue(p, stats)
+	local rest = {}
+	for k, v in pairs(stats) do if k ~= "armor" and k ~= "blockv" then rest[k] = v end end
+	return (stats.armor or 0) * SHIELD_ARMOR + (stats.blockv or 0) * SHIELD_BLOCK + ns.Value(rest, p) * SHIELD_STATS
+end
+
 -- the best slot for an item: { slot, delta, pct, diff (stat changes) }; nil when it can't go anywhere or
 -- its stats aren't known yet (second value true = waiting for the game; third "role" = a caster's item for a
--- spec that uses no caster stat)
+-- spec that uses no caster stat, or ns.WrongKind's answer)
 function ns.Compare(p, eq, base, baseValue, item)
+	local kind = ns.WrongKind(p, eq, item)
+	if kind then return nil, false, kind end
 	local stats = ns.ItemStats(item)
 	if not stats then return nil, true end
 	if ns.WrongRole(p, stats) then return nil, false, "role" end
@@ -176,7 +247,7 @@ function ns.Compare(p, eq, base, baseValue, item)
 	for _, slot in ipairs(slots) do
 		local ok = true
 		if slot == 17 then
-			if loc == "INVTYPE_WEAPON" and not DualWield(p) then ok = false end
+			if loc == "INVTYPE_WEAPON" and (p.spec.shield or not DualWield(p)) then ok = false end
 			if eq[16] and IsTwoHand(eq[16].link) then ok = false end
 		end
 		-- the same ring or trinket already in the other slot
@@ -194,6 +265,11 @@ function ns.Compare(p, eq, base, baseValue, item)
 			Add(total, stats, slot, 1)
 			Add(diff, stats, slot, 1)
 			local delta = ns.Value(total, p) - baseValue
+			if p.spec.shield and loc == "INVTYPE_SHIELD" then
+				local _, wornLoc = ns.Instant(eq[17] and eq[17].link)
+				local worn = wornLoc == "INVTYPE_SHIELD" and ns.ItemStats(eq[17].link)
+				delta = ShieldValue(p, stats) - (worn and ShieldValue(p, worn) or 0)
+			end
 			if not best or delta > best.delta then
 				best = { slot = slot, delta = delta, diff = diff, pct = baseValue > 0 and delta / baseValue * 100 or 0,
 					twoHand = loc == "INVTYPE_2HWEAPON" }
@@ -218,9 +294,9 @@ function ns.SlotLabel(u)
 end
 
 function ns.DiffText(diff, spec, max)
-	local list = {}
+	local list, weights = {}, Weights(spec, UnitLevel("player") or 60)
 	for k, v in pairs(diff) do
-		local w = spec.w[k] or (k == "sta" and 0.01) or 0
+		local w = weights[k] or (k == "sta" and 0.01) or 0
 		if math.abs(v) >= 0.05 and w > 0 then list[#list + 1] = { k = k, v = v, score = math.abs(v * w) } end
 	end
 	table.sort(list, function(a, b) return a.score > b.score end)
@@ -242,7 +318,7 @@ function ns.Base(p)
 end
 
 ----------------------------------------------------------------------------------------------------
--- Equipamento: swaps from bags and bank
+-- Início: swaps from bags and bank
 
 function ns.Swaps(p)
 	local eq, base, value = ns.Base(p)
@@ -266,7 +342,7 @@ function ns.Swaps(p)
 end
 
 ----------------------------------------------------------------------------------------------------
--- Melhorias: the spec's lists + the levelling list
+-- Equipamentos: the spec's lists + the levelling list
 
 local SET_NAME = {
 	realistic = function() return T("realista", "realistic") end,
@@ -290,7 +366,31 @@ function ns.SetPvP(on)
 	if ns.OnOptionsChanged then ns.OnOptionsChanged() end
 end
 
+-- the levels of the suggested items while levelling (options page): how many above the character's (default 5) and
+-- how many below (0 = no limit). At 60 only the lists count.
+ns.ABOVE_DEFAULT = 5
+function ns.LevelsAbove()
+	local db = ns.DB()
+	return tonumber(db and db.settings.levelsAbove) or ns.ABOVE_DEFAULT
+end
+function ns.LevelsBelow()
+	local db = ns.DB()
+	return tonumber(db and db.settings.levelsBelow) or 0
+end
+function ns.SetLevels(above, below)
+	local s = ns.DB().settings
+	if above then s.levelsAbove = above ~= ns.ABOVE_DEFAULT and above or nil end
+	if below then s.levelsBelow = below ~= 0 and below or nil end
+	if ns.OnDataChanged then ns.OnDataChanged() end
+	if ns.OnOptionsChanged then ns.OnOptionsChanged() end
+end
+function ns.TooLow(p, itemLevel)
+	local below = ns.LevelsBelow()
+	return p.level < 60 and below > 0 and itemLevel < p.level - below
+end
+
 function ns.Upgrades(p)
+	local above = ns.LevelsAbove()
 	local eq, base, value, wornMissing = ns.Base(p)
 	local pvp = ns.PvPOn()
 	local tags, order = {}, {}
@@ -333,7 +433,8 @@ function ns.Upgrades(p)
 		end
 	end
 	for _, e in ipairs(D.LEVELING or {}) do
-		if (not e.faction or e.faction == p.faction) and (not e.class or e.class == p.class) and not tags[e.id] then
+		if (not e.faction or e.faction == p.faction) and (not e.class or e.class == p.class) and not tags[e.id]
+			and p.level + math.max(5, above) >= (e.from or 0) and p.level <= (e.to or 60) then
 			tags[e.id] = { "level" }
 			order[#order + 1] = e.id
 		end
@@ -370,9 +471,9 @@ function ns.Upgrades(p)
 					ns.Request(id)
 					waiting = waiting + 1
 					waitKinds[item.src.kind or "drop"] = (waitKinds[item.src.kind or "drop"] or 0) + 1
-				elseif minLevel > p.level + 5 then
+				elseif minLevel > p.level + above then
 					later = later + 1
-				else
+				elseif not ns.TooLow(p, minLevel) then
 					local best, wait = ns.Compare(p, eq, base, value, id)
 					if wait then
 						waiting = waiting + 1
@@ -487,19 +588,67 @@ local function SetFor(set, p)
 	return true
 end
 
+-- second result: the next ones, for later levels
 function ns.WhereHints(level, p)
-	local out = {}
+	local out, later = {}, {}
 	local pvp = ns.PvPOn()
 	for _, h in ipairs(D.WHERE) do
-		if level >= h.from - 3 and level <= h.to and (pvp or not h.pvp) then
-			out[#out + 1] = h.text .. (SetFor(h.set, p) and (": " .. h.set.text) or "")
+		if level <= h.to and (pvp or not h.pvp) then
+			local list = level >= h.from - 3 and out or later
+			list[#list + 1] = h.text .. (SetFor(h.set, p) and (": " .. h.set.text) or "")
+		end
+	end
+	return out, later
+end
+
+-- the place (D.Z) named first in a "where to get it" text ("Everlook (Winterspring)" before "Winterspring"), and the
+-- text without it when it stands alone there ("Herod, Scarlet Monastery (Armory)": "Herod"); nil when there is none
+function ns.PlaceIn(text)
+	local at, place
+	for _, z in pairs(D.Z) do
+		local i = text:find(z, 1, true)
+		if i and (not at or i < at or (i == at and #z > #place)) then at, place = i, z end
+	end
+	if not place then return nil, text end
+	local before, after = text:sub(1, at - 1), text:sub(at + #place)
+	if (before == "" or before:find(", $")) and (after == "" or after:find("^, ") or after:find("^ %(")) then
+		text = before:gsub(", $", "") .. (before == "" and after:gsub("^, ", "") or after)
+		text = text:gsub("^ ", "")
+	end
+	return place, text
+end
+
+-- the places and reputations that give the most upgrades (list from ns.Upgrades, biggest gain first), one row each:
+-- { place = name } or { rep = D.REP_NEED entry, place = the item's "where to get it" }, items = the upgrades there. In the order
+-- of each place's biggest gain. Auction house, crafted and Tier 0.5 items aren't in a place to go to.
+local NOWHERE = { world = true, craft = true, t05 = true }
+function ns.WhereToGo(list)
+	local out, byKey = {}, {}
+	for _, u in ipairs(list) do
+		local src = u.item.src
+		local need = D.REP_NEED and D.REP_NEED[u.id]
+		local key, place
+		if need then
+			key, place = "rep" .. need.faction .. ":" .. need.standing, src.text
+		elseif not NOWHERE[src.kind] then
+			place = ns.PlaceIn(src.text)
+			key = place
+		end
+		if key then
+			local row = byKey[key]
+			if not row then
+				row = { place = place, rep = need, items = {} }
+				byKey[key] = row
+				out[#out + 1] = row
+			end
+			row.items[#row.items + 1] = u
 		end
 	end
 	return out
 end
 
 ----------------------------------------------------------------------------------------------------
--- Encantamentos: per slot, the best and the cheaper option, and what the slot has now
+-- Encantamentos: per slot, the best and a low-cost option, and what the slot has now
 
 local function Applies(key, eq)
 	local function Kind(slot)
@@ -562,6 +711,12 @@ local function Matches(id, text)
 	if not def then return false end
 	local line = text:lower()
 	local name = ns.EnchantName(id):lower()
+	-- another number is another rank: "+3 Stamina" isn't "Enchant Boots - Stamina" (+5)
+	local amount = tostring(def.fx):match("^%+(%d+)")
+	if amount and line:find("%d") and not line:find("%f[%d]" .. amount .. "%f[%D]") then return false end
+	-- a kit's second number too: "+4 attack power, +16 armor" isn't "Spell Power +4 and Armor +24"
+	local second = def.item and tostring(def.fx):match(", %+(%d+)")
+	if second and line:find("%d") and not line:find("%f[%d]" .. second .. "%f[%D]") then return false end
 	local suffix = name:match(" %- (.+)$")
 	if suffix and line:find(suffix, 1, true) then return true end
 	if def.item and line:find(name, 1, true) then return true end
@@ -571,29 +726,97 @@ local function Matches(id, text)
 	for w in (rest or ""):gmatch("[^%s,]+") do
 		if #w > 3 then word = w break end -- skip "de", "em", "to"...
 	end
-	if num and word and line:find(num, 1, true) and line:find(word, 1, true) then return true end
+	if num and word and line:find("%f[%d]" .. num .. "%f[%D]") and line:find(word, 1, true) then return true end
 	return false
 end
 
+-- an enchant for sale: the ready scroll of an enchanting spell, or the kit itself, seen on the auction house in the
+-- last days: price, days ago; nil when it isn't (or without Auctionator)
+local SEEN_DAYS = 7
+function ns.EnchantAuction(id)
+	local def = D.ENCH[id]
+	local craft = D.ENCH_CRAFT and D.ENCH_CRAFT[id]
+	local item = def and ((def.item and id) or (craft and craft.scroll))
+	if not (item and ns.AuctionPrice) then return nil end
+	local price, age = ns.AuctionPrice(item)
+	if price and (age or 0) <= SEEN_DAYS then return price, age or 0 end
+end
+
+-- what an enchant costs: for sale, or its reagents when all have a price; the cheaper of both. nil when unknown,
+-- then the second value is what the reagents with a price add up to (it costs at least that)
+local function Cost(id)
+	local def = D.ENCH[id]
+	local sale = ns.EnchantAuction(id)
+	local r = def and ((def.spell and D.ENCH_CRAFT and D.ENCH_CRAFT[id]) or (def.item and D.CRAFT and D.CRAFT[id]))
+	local made, missing, atLeast
+	if r then made, missing = ns.MatsCost(r.mats) end
+	if made and (missing > 0 or made <= 0) then made, atLeast = nil, made end
+	local cost = (sale and made and math.min(sale, made)) or sale or made
+	return cost, not cost and atLeast or nil
+end
+
+-- does it go on the worn item, at the character's level?
+local function Fits(p, id, worn)
+	local def = D.ENCH[id]
+	if not def or (def.level or 1) > p.level then return false end
+	local itemLevel = worn and select(5, ns.Info(worn))
+	return not (def.ilvl and itemLevel and itemLevel < def.ilvl)
+end
+
+-- the low-cost enchant of a slot, up to LOW_MAX (asked in game): the first one that can be bought ready on the
+-- auction house, else the first one whose reagents cost up to that, else the first one of unknown price; only what
+-- the character's level and the worn item allow, and never one that costs as much as the best
+ns.LOW_MAX = 20000 -- 2 gold, in copper
+local function LowEnchant(p, list, best, worn)
+	local top, first, unknown = Cost(best), nil, nil
+	local function Cheap(cost) return cost <= ns.LOW_MAX and not (top and cost >= top) end
+	for _, id in ipairs(list or {}) do
+		if id ~= best and Fits(p, id, worn and worn.link) then
+			local sale = ns.EnchantAuction(id)
+			if sale and Cheap(sale) then return id end
+			local cost, atLeast = Cost(id)
+			if cost then
+				if not first and Cheap(cost) then first = id end
+			elseif not unknown and Cheap(atLeast or 0) then
+				unknown = id
+			end
+		end
+	end
+	return first or unknown
+end
+
 -- one row per slot the spec enchants and the character wears there:
---   state = "none" (no enchant) | "best" | "cheap" | "other" (an enchant we don't recognize); text = its line;
+--   low = the low-cost suggestion (nil when the slot has none);
+--   state = "none" (no enchant) | "best" | "low" (one of the low-cost ones) | "alt" (the list's other option) |
+--   "other" (an enchant we don't recognize); text = its line;
+--   now = the enchant it has, when recognized;
 --   fromRole = the spec's list leaves this slot out (the role's best is used)
 function ns.Enchants(p)
 	local eq = ns.Equipped()
 	local out = {}
 	for _, e in ipairs(D.ENCHANTS[p.spec.key] or {}) do
-		local key, best, cheap = e[1], e[2], e[3]
+		local key, best, alt = e[1], e[2], e[3]
+		local lows = D.ENCH_LOW[p.spec.key] and D.ENCH_LOW[p.spec.key][key] or {}
 		local slot = D.ENCH_SLOT[key]
 		local worn = eq[slot]
 		if Applies(key, eq) and (worn or not e[4]) then
-			local row = { key = key, slot = slot, best = best, cheap = cheap, fromRole = e[4] or nil, link = worn and worn.link }
+			local row = { key = key, slot = slot, best = best, alt = alt, lows = lows, low = LowEnchant(p, lows, best, worn),
+				fromRole = e[4] or nil, link = worn and worn.link }
 			if worn then
 				row.enchanted = ns.EnchantID(worn.link) ~= 0
 				if not row.enchanted then
 					row.state = "none"
 				else
 					row.text = ns.EnchantText(slot)
-					row.state = (Matches(best, row.text) and "best") or (Matches(cheap, row.text) and "cheap") or "other"
+					row.state = "other"
+					if Matches(best, row.text) then
+						row.state, row.now = "best", best
+					else
+						for _, id in ipairs(lows) do
+							if row.state == "other" and Matches(id, row.text) then row.state, row.now = "low", id end
+						end
+						if row.state == "other" and Matches(alt, row.text) then row.state, row.now = "alt", alt end
+					end
 				end
 			end
 			out[#out + 1] = row
@@ -602,27 +825,188 @@ function ns.Enchants(p)
 	return out
 end
 
+-- how many of the items the Enchants tab is made of the game hasn't sent yet, and how many there are: what is worn,
+-- the kits and the reagents of every suggestion (names, and the prices the low-cost one is picked by)
+function ns.EnchantsWaiting(list)
+	local seen, waiting, total = {}, 0, 0
+	local function Need(item)
+		if not item or seen[item] then return end
+		seen[item] = true
+		total = total + 1
+		if not ns.Info(item) then
+			waiting = waiting + 1
+			if type(item) == "number" then ns.Request(item) end
+		end
+	end
+	local function Enchant(id)
+		local def = id and D.ENCH[id]
+		if not def then return end
+		if def.item then Need(id) end
+		local r = (def.spell and D.ENCH_CRAFT and D.ENCH_CRAFT[id]) or (def.item and D.CRAFT and D.CRAFT[id])
+		for _, m in ipairs(r and r.mats or {}) do Need(m[1]) end
+	end
+	for _, e in ipairs(list) do
+		Need(e.link)
+		Enchant(e.best)
+		for _, id in ipairs(e.lows) do Enchant(id) end
+	end
+	return waiting, total
+end
+
+-- enchants the character can put on what it wears with what it already has, one per slot, the best first: a kit or
+-- ready scroll (use = "item" | "scroll", item = its id) or all the reagents of an enchanting spell (use = "mats";
+-- known = the character makes it itself). inBank = something of it is in the bank. What one slot takes isn't
+-- offered to another: a single kit shows once.
+function ns.EnchantsOwned(p)
+	local used, out = {}, {}
+	local function Have(item, n) return ns.Count(item) - (used[item] or 0) >= n end
+	local function Take(row, item, n)
+		used[item] = (used[item] or 0) + n
+		local all, bank = ns.Count(item)
+		if all - bank < used[item] then row.inBank = true end
+	end
+	local function Try(e, id)
+		if not id or not Fits(p, id, e.link) then return nil end
+		local def = D.ENCH[id]
+		local craft = D.ENCH_CRAFT and D.ENCH_CRAFT[id]
+		local ready = (def.item and id) or (craft and craft.scroll)
+		local row = { id = id, e = e }
+		if ready and Have(ready, 1) then
+			row.use, row.item = def.item and "item" or "scroll", ready
+			Take(row, ready, 1)
+			return row
+		end
+		if not (def.spell and craft and craft.mats and #craft.mats > 0) then return nil end
+		for _, m in ipairs(craft.mats) do if not Have(m[1], m[2]) then return nil end end
+		row.use, row.mats = "mats", craft.mats
+		row.known = ns.Plain(ns.Try(IsPlayerSpell, id)) and true or false
+		for _, m in ipairs(craft.mats) do Take(row, m[1], m[2]) end
+		return row
+	end
+	for _, e in ipairs(ns.Enchants(p)) do
+		if e.link and e.state ~= "best" then
+			-- only what is better than the enchant it has; one we don't recognize may be as good as the small ones
+			local ids = { e.best }
+			if e.state ~= "alt" and e.alt then ids[#ids + 1] = e.alt end
+			if e.state == "none" or e.state == "low" then
+				for _, id in ipairs(e.lows) do
+					if id == e.now then break end
+					ids[#ids + 1] = id
+				end
+			end
+			for _, id in ipairs(ids) do
+				local row = Try(e, id)
+				if row then out[#out + 1] = row break end
+			end
+		end
+	end
+	return out
+end
+
 ----------------------------------------------------------------------------------------------------
 -- Consumíveis
 
+-- low cost, in copper for each one (asked in game): up to 1 gold, food and drink up to 20 silver; at 60, where
+-- everything costs more, up to 5 gold and 1 gold
+function ns.ConsLimit(p, cat)
+	local food = cat == "food" or cat == "drink"
+	if p.level < 60 then return food and 2000 or 10000 end
+	return food and 10000 or 50000
+end
+
+-- the stones that fit the weapons in hand: blades, blunt weapons, or both kinds
+local BLUNT = { [4] = true, [5] = true, [10] = true, [13] = true } -- maces, staves, fist weapons
+local function Stones()
+	local eq, blade, blunt = ns.Equipped(), false, false
+	for _, slot in ipairs({ 16, 17 }) do
+		local e = eq[slot]
+		local _, _, _, classID, sub = ns.Instant(e and e.link)
+		if e and classID == 2 then
+			if BLUNT[sub] then blunt = true else blade = true end
+		end
+	end
+	local out = {}
+	if blade or not blunt then out[1] = "stone_blade" end
+	if blunt then out[#out + 1] = "stone_blunt" end
+	return out
+end
+
+local LOW_SHARE = 0.3 -- a low-cost one weaker than this share of the best isn't worth offering
+local OK_SHARE = 0.6 -- what the character has is good enough from this share of the best one's value on
+
+-- one row per family of the spec that has something for the character's level:
+--   { key, cat, have = { entries good enough for the level }, weak = { entries it has, too small }, best, low, bestCheap }
+--   entry: { id, value, cat, fx, level, name, quality, count, inBank, price }
+--   low: the strongest one within ns.ConsLimit, never the best itself; bestCheap: the best one already is low cost
+-- then the families for later: { key, level }; and how many items the game still has to send, of how many
 function ns.Consumables(p)
-	local c = D.CONSUMABLES[p.spec.key] or { best = {}, low = {} }
-	local function List(ids)
-		local out = {}
-		for _, id in ipairs(ids) do
+	local rows, later, waiting, total = {}, {}, 0, 0
+	local keys = {}
+	for _, key in ipairs(D.CONS_NEEDS[p.spec.key] or {}) do
+		if key == "stone" then for _, k in ipairs(Stones()) do keys[#keys + 1] = k end else keys[#keys + 1] = key end
+	end
+	for _, key in ipairs(keys) do
+		local usable, nextLevel = {}, nil
+		for _, f in ipairs(D.CONS_FAMILY[key] or {}) do
+			local id = f[1]
 			local def = D.CONS[id]
-			if def then
+			-- like gear, the game often gives no requirement here (Juju Power showed none): then by the item level
+			local level = def[3] or ns.ReqLevel(id)
+			if not level then
+				total, waiting = total + 1, waiting + 1
+				ns.Request(id)
+			elseif level > p.level then
+				if not nextLevel or level < nextLevel then nextLevel = level end
+			else
 				local name, _, quality = ns.Info(id)
-				-- the level it is for: like gear, the game often gives no requirement here (Juju Power showed none)
-				local minLevel = ns.ReqLevel(id)
-				if not name then ns.Request(id) end
-				local have, inBank = ns.Count(id)
-				out[#out + 1] = { id = id, cat = def[1], fx = def[2], name = name, quality = quality, minLevel = minLevel, have = have, inBank = inBank }
+				total = total + 1
+				if not name then waiting = waiting + 1 ns.Request(id) end
+				local count, inBank = ns.Count(id)
+				usable[#usable + 1] = { id = id, value = f[2], cat = def[1], fx = def[2], level = level, name = name, quality = quality,
+					count = count, inBank = inBank, price = ns.Price(id) }
 			end
 		end
-		return out
+		if #usable > 0 then
+			-- the strongest first; of the same strength, the cheapest
+			table.sort(usable, function(a, b)
+				if a.value ~= b.value then return a.value > b.value end
+				if (a.price or math.huge) ~= (b.price or math.huge) then return (a.price or math.huge) < (b.price or math.huge) end
+				return a.id > b.id
+			end)
+			local best = usable[1]
+			local limit = ns.ConsLimit(p, best.cat)
+			local row = { key = key, cat = best.cat, best = best, have = {}, weak = {}, limit = limit }
+			row.bestCheap = best.price ~= nil and best.price <= limit
+			if not row.bestCheap then
+				local unknown
+				for i = 2, #usable do
+					local u = usable[i]
+					if u.value < best.value * LOW_SHARE then break end
+					if u.price then
+						if not row.low and u.price <= limit and u.price < (best.price or math.huge) then row.low = u end
+					else
+						unknown = unknown or u
+					end
+				end
+				row.low = row.low or unknown
+			end
+			local enough = math.min(best.value * OK_SHARE, row.low and row.low.value or math.huge)
+			for _, u in ipairs(usable) do
+				if u.count > 0 then
+					local list = u.value >= enough and row.have or row.weak
+					list[#list + 1] = u
+				end
+			end
+			rows[#rows + 1] = row
+		elseif nextLevel then
+			later[#later + 1] = { key = key, level = nextLevel }
+		end
 	end
-	return List(c.best), List(c.low)
+	return rows, later, waiting, total
+end
+
+function ns.ConsFamilyName(key)
+	return D.CONS_FAMILY_NAME[key] or D.CONS_FAMILY_NAME[key:match("^%a+")] or key
 end
 
 ----------------------------------------------------------------------------------------------------
@@ -676,12 +1060,13 @@ end
 
 -- the lines about making it: "Ferraria 300 · receita: cai de monstros · materiais 150g" and the reagents.
 -- prof = the profession key (crafted items have it; enchants are Enchanting). nil when there's no data.
-function ns.CraftLines(r, prof)
+-- quiet: nothing about a recipe we know nothing of (armor kits: the row says who makes them)
+function ns.CraftLines(r, prof, quiet)
 	if not r then return nil end
 	local parts = {}
 	local profName = D.PROF[r.prof or prof]
 	if profName then parts[#parts + 1] = profName .. (r.skill and (" " .. r.skill) or "") end
-	parts[#parts + 1] = RecipeText(r)
+	if not (quiet and r.noRecipe) then parts[#parts + 1] = RecipeText(r) end
 	local cost, missing = ns.MatsCost(r.mats)
 	if cost and cost > 0 then
 		parts[#parts + 1] = "|cffffd100" .. T("materiais ", "reagents ") .. ns.Money(cost)
@@ -698,7 +1083,7 @@ function ns.EnchantCraft(id)
 	local r
 	if def.spell then r = D.ENCH_CRAFT and D.ENCH_CRAFT[id] else r = D.CRAFT and D.CRAFT[id] end
 	if not r then return nil end
-	local line, mats = ns.CraftLines(r, "ENCH")
+	local line, mats = ns.CraftLines(r, "ENCH", true)
 	if r.scroll then
 		local price = ns.Price(r.scroll)
 		line = line .. " · " .. T("pergaminho pronto", "ready scroll") .. (price and (": |cffffd100" .. T("leilão ", "auction ") .. ns.Money(price) .. "|r") or "")

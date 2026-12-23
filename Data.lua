@@ -47,6 +47,19 @@ D.Z = {
 	bfd = P("Profundezas Negras", "Blackfathom Deeps"),
 	ruins = "Ruins of Lordaeron",
 	dalaran = "City of Dalaran",
+	thanes = "Hall of Thanes",
+	excav = "Excavation Site: Wetlands",
+	drowned = "The Drowned City",
+	rfc = P("Cavernas Ígneas", "Ragefire Chasm"),
+	stock = P("O Cárcere", "The Stockade"),
+	gnomer = "Gnomeregan",
+	rfk = P("Urzal dos Tuscos", "Razorfen Kraul"),
+	rfd = P("Urzal dos Mortos", "Razorfen Downs"),
+	ulda = "Uldaman",
+	smgy = P("Monastério Escarlate (Cemitério)", "Scarlet Monastery (Graveyard)"),
+	smlib = P("Monastério Escarlate (Biblioteca)", "Scarlet Monastery (Library)"),
+	smarm = P("Monastério Escarlate (Arsenal)", "Scarlet Monastery (Armory)"),
+	smcath = P("Monastério Escarlate (Catedral)", "Scarlet Monastery (Cathedral)"),
 	kroldok = "Krol'dok Stronghold",
 	alcaz = "Alcaz Island Prison",
 }
@@ -61,7 +74,7 @@ D.PROF = {
 	ENCH = P("Encantamento", "Enchanting"), ENG = P("Engenharia", "Engineering"), ALC = P("Alquimia", "Alchemy"),
 }
 
--- rank of each kind of source; the Melhorias tab groups by it (dungeons first, then 1-2, 4, 5)
+-- rank of each kind of source; the Equipamentos tab groups by it (dungeons first, then 1-2, 4, 5)
 D.EASE = { vendor = 1, rep = 2, quest = 2, craft = 2, t05 = 3, drop = 3, pvp = 3, world = 4, raid = 5 }
 D.KIND_NAME = {
 	vendor = P("Vendedor", "Vendor"), rep = P("Reputação", "Reputation"), quest = P("Missão", "Quest"),
@@ -139,31 +152,34 @@ D.PERCENT = { hit = true, crit = true, haste = true, exp = true, dodge = true, p
 ----------------------------------------------------------------------------------------------------
 -- specs per class. tree = talent tab (1, 2, 3) that picks this spec automatically (the one with the most
 -- points); a spec without tree is only chosen by hand.
--- caps: gear needed for raid bosses; below level 60 the addon uses the level-60 mob values
--- (hit 5% melee / 4% spells) minus what the talents give (raid cap - gear cap).
+-- caps: gear needed for raid bosses, only at level 60: before that no stat has a goal (asked in game), and the
+-- weights are D.LEVEL_W's.
+-- minArmor: the lightest armor offered (3 = mail; plate too from level 40): no cloth or leather for these specs, but
+-- the ones on the spec's own lists. dualWield: fights with two weapons, no two-handers offered (asked in game),
+-- unless the character wears one.
 -- w = stat weights per point: the ADDON'S ESTIMATE from the spec's stat priority (an order, not numbers). Above the cap a stat is worth w * after.
 
 local function Spec(t) return t end
 
 D.SPECS = {
 	WARRIOR = {
-		Spec{ key = "arms", tree = 1, role = "dps", name = P("Armas", "Arms"), melee = true, spell = false,
+		Spec{ key = "arms", tree = 1, minArmor = 3, role = "dps", name = P("Armas", "Arms"), melee = true, spell = false,
 			caps = { hit = { cap = 8, base = 8, after = 0.1 } },
 			w = { str = 1, agi = 0.6, ap = 0.5, crit = 15, hit = 17, haste = 10, exp = 9, sta = 0.05, mdps = 6 } },
-		Spec{ key = "fury", tree = 2, role = "dps", name = P("Fúria", "Fury"), melee = true,
+		Spec{ key = "fury", tree = 2, minArmor = 3, dualWield = true, role = "dps", name = P("Fúria", "Fury"), melee = true,
 			caps = { hit = { cap = 8, base = 8, after = 0.25 } },
 			w = { str = 1, agi = 0.6, ap = 0.5, crit = 15, hit = 17, haste = 10, exp = 9, sta = 0.05, mdps = 5 } },
-		Spec{ key = "protwar", tree = 3, role = "tank", name = P("Proteção", "Protection"), melee = true,
+		Spec{ key = "protwar", tree = 3, minArmor = 3, shield = true, role = "tank", name = P("Proteção", "Protection"), melee = true,
 			caps = { hit = { cap = 8, base = 8, after = 0.2 }, def = { cap = 120, after = 0.3 } },
 			w = { def = 1.5, sta = 1, dodge = 12, parry = 10, block = 5, blockv = 0.3, armor = 0.02, str = 0.5, agi = 0.5, hit = 6, exp = 5, ap = 0.2, mdps = 1 } },
 	},
 	PALADIN = {
 		Spec{ key = "holypal", tree = 1, role = "heal", name = P("Sagrado", "Holy"), healer = true,
 			w = { heal = 1, int = 0.6, crit = 8, mp5 = 1.2, spi = 0.2, sta = 0.05 } },
-		Spec{ key = "protpal", tree = 2, role = "tank", name = P("Proteção", "Protection"), melee = true,
+		Spec{ key = "protpal", tree = 2, minArmor = 3, shield = true, role = "tank", name = P("Proteção", "Protection"), melee = true,
 			caps = { hit = { cap = 8, base = 8, after = 0.2 }, def = { cap = 120, after = 0.3 } },
 			w = { def = 1.5, sta = 1, sp = 0.6, holy = 0.6, hit = 8, exp = 6, dodge = 10, block = 5, blockv = 0.3, armor = 0.02, str = 0.4, int = 0.2, mdps = 1 } },
-		Spec{ key = "ret", tree = 3, role = "dps", name = P("Retribuição", "Retribution"), melee = true,
+		Spec{ key = "ret", tree = 3, minArmor = 3, role = "dps", name = P("Retribuição", "Retribution"), melee = true,
 			caps = { hit = { cap = 8, base = 8, after = 0.1 } },
 			w = { str = 1, sp = 0.5, holy = 0.5, int = 0.4, hit = 16, exp = 10, crit = 12, agi = 0.6, ap = 0.5, haste = 10, mdps = 6 } },
 		Spec{ key = "shockadin", role = "dps", name = "Shockadin", melee = true,
@@ -257,6 +273,59 @@ D.DEFAULT_SPEC = {
 D.ROLE_NAME = { dps = "DPS", heal = P("Cura", "Healing"), tank = P("Tanque", "Tank") }
 
 -- the spec's stat order, shown in the window (short, in both languages)
+-- before level 60 (the healers keep their weights and order: neither has hit): the levelling order, checked on
+-- 2026-12-23. Hit is worth little, whatever the level: mobs of the character's level are rarely missed.
+D.LEVEL_W = {
+	-- Arms and Fury: Agility (crit) before Stamina (asked in game)
+	arms = { mdps = 7, str = 1, ap = 0.5, agi = 0.5, sta = 0.3, armor = 0.005, crit = 5, haste = 4, exp = 1.5, hit = 1.5 },
+	fury = { mdps = 6, str = 1, ap = 0.5, agi = 0.5, sta = 0.3, armor = 0.005, crit = 5, haste = 4, exp = 1.5, hit = 1.5 },
+	protwar = { mdps = 3, str = 1, ap = 0.5, sta = 0.8, agi = 0.5, armor = 0.02, def = 0.5, dodge = 5, parry = 4, block = 2, blockv = 0.2, crit = 3, exp = 1, hit = 1 },
+	protpal = { sp = 1, holy = 1, sta = 0.8, int = 0.5, str = 0.3, armor = 0.015, def = 0.5, dodge = 5, block = 2, blockv = 0.2, mdps = 1, exp = 1, hit = 1 },
+	ret = { mdps = 6, str = 1, ap = 0.5, sta = 0.45, sp = 0.35, holy = 0.35, int = 0.2, agi = 0.2, armor = 0.005, crit = 5, haste = 4, exp = 1.5, hit = 1.5 },
+	shockadin = { sp = 1, holy = 1, sta = 0.6, int = 0.45, str = 0.3, ap = 0.15, armor = 0.005, mdps = 2, crit = 4, hit = 1 },
+	bm = { rdps = 5, agi = 1, ap = 0.5, rap = 0.5, crit = 5, int = 0.3, spi = 0.25, sta = 0.2, str = 0.1, haste = 4, hit = 1.5 },
+	mm = { rdps = 6, agi = 1, ap = 0.5, rap = 0.5, crit = 5, int = 0.3, spi = 0.25, sta = 0.2, str = 0.1, haste = 4, hit = 1.5 },
+	sv = { rdps = 4, mdps = 2, agi = 1, ap = 0.5, rap = 0.4, crit = 5, str = 0.4, int = 0.3, spi = 0.25, sta = 0.2, haste = 4, hit = 1.5 },
+	assa = { mdps = 5, crit = 6, agi = 1, ap = 0.5, str = 0.5, sta = 0.3, haste = 4, exp = 1.5, hit = 1.5 },
+	combat = { mdps = 6, crit = 6, agi = 1, ap = 0.5, str = 0.5, sta = 0.3, haste = 4, exp = 1.5, hit = 1.5 },
+	sub = { mdps = 5, crit = 6, agi = 1, ap = 0.5, str = 0.5, sta = 0.3, haste = 4, exp = 1.5, hit = 1.5 },
+	shadow = { sp = 1, shadow = 1, int = 0.8, sta = 0.4, spi = 0.4, mp5 = 0.6, crit = 3, haste = 3, hit = 1 },
+	ele = { sp = 1, nature = 0.95, crit = 4, int = 0.5, spi = 0.35, sta = 0.3, mp5 = 0.6, haste = 3, hit = 1 },
+	enh = { mdps = 6, str = 1, ap = 0.5, int = 0.5, crit = 5, sp = 0.4, agi = 0.35, sta = 0.3, haste = 4, exp = 1.5, hit = 1.5 },
+	arcane = { sp = 1, arcane = 1, int = 1, spi = 0.5, mp5 = 0.8, sta = 0.3, crit = 3, haste = 3, hit = 1 },
+	fire = { sp = 1, fire = 1, int = 0.6, mp5 = 0.5, sta = 0.35, spi = 0.25, crit = 4, haste = 3, hit = 1 },
+	frost = { sp = 1, frost = 1, int = 0.6, mp5 = 0.5, sta = 0.35, spi = 0.25, crit = 4, haste = 3, hit = 1 },
+	aff = { sp = 1, shadow = 1, int = 0.5, spi = 0.5, sta = 0.35, mp5 = 0.5, crit = 3, haste = 3, hit = 1 },
+	demo = { sp = 1, shadow = 0.9, fire = 0.5, int = 0.5, spi = 0.5, sta = 0.35, mp5 = 0.5, crit = 3, haste = 3, hit = 1 },
+	destro = { sp = 1, fire = 0.95, shadow = 0.8, int = 0.6, spi = 0.4, sta = 0.35, mp5 = 0.5, crit = 4, haste = 3, hit = 1 },
+	balance = { sp = 1, nature = 0.8, arcane = 0.5, int = 0.6, sta = 0.35, spi = 0.35, mp5 = 0.5, crit = 4, haste = 3, hit = 1 },
+	cat = { mdps = 3, str = 1, agi = 1, ap = 0.5, sta = 0.4, int = 0.2, spi = 0.2, armor = 0.005, crit = 5, exp = 1.5, hit = 1.5 },
+	bear = { mdps = 0.5, str = 1, agi = 1, ap = 0.5, sta = 0.9, armor = 0.03, dodge = 5, def = 0.3, int = 0.1, spi = 0.1, crit = 3, exp = 1, hit = 1 },
+}
+do
+	local WARRIOR = P("dano da arma > Força e poder de ataque > Vigor > Agilidade > armadura", "weapon damage > Strength and attack power > Stamina > Agility > armor")
+	local WARRIOR_DPS = P("dano da arma > Força e poder de ataque > Agilidade > Vigor > armadura", "weapon damage > Strength and attack power > Agility > Stamina > armor")
+	local HUNTER = P("Agilidade > poder de ataque > crítico > Intelecto > Espírito > Vigor", "Agility > attack power > crit > Intellect > Spirit > Stamina")
+	local ROGUE = P("crítico > Agilidade > poder de ataque > Força > Vigor", "crit > Agility > attack power > Strength > Stamina")
+	local MAGE = P("dano mágico > Intelecto > mana a cada 5 s > Vigor > Espírito", "spell damage > Intellect > mp5 > Stamina > Spirit")
+	local WARLOCK = P("dano mágico e de Sombra > Espírito e Intelecto > Vigor", "spell and Shadow damage > Spirit and Intellect > Stamina")
+	local FERAL = P("Força, Agilidade e poder de ataque > Vigor > Intelecto e Espírito > armadura", "Strength, Agility and attack power > Stamina > Intellect and Spirit > armor")
+	D.LEVEL_ORDER = {
+		arms = WARRIOR_DPS, fury = WARRIOR_DPS, protwar = WARRIOR, bm = HUNTER, mm = HUNTER, assa = ROGUE, combat = ROGUE, sub = ROGUE,
+		fire = MAGE, frost = MAGE, aff = WARLOCK, demo = WARLOCK, cat = FERAL, bear = FERAL,
+		sv = P("Agilidade > poder de ataque > crítico > Força > Intelecto > Espírito > Vigor", "Agility > attack power > crit > Strength > Intellect > Spirit > Stamina"),
+		ret = P("Força e poder de ataque > Vigor > dano mágico > Intelecto > armadura", "Strength and attack power > Stamina > spell damage > Intellect > armor"),
+		protpal = P("dano mágico > Vigor > Intelecto > Força > armadura", "spell damage > Stamina > Intellect > Strength > armor"),
+		shockadin = P("dano mágico > Vigor > Intelecto > Força > armadura", "spell damage > Stamina > Intellect > Strength > armor"),
+		shadow = P("dano mágico e de Sombra, Intelecto > Vigor e Espírito", "spell and Shadow damage, Intellect > Stamina and Spirit"),
+		ele = P("dano mágico > crítico > Intelecto > Espírito > Vigor", "spell damage > crit > Intellect > Spirit > Stamina"),
+		enh = P("Força > Intelecto > crítico > dano mágico > Agilidade", "Strength > Intellect > crit > spell damage > Agility"),
+		arcane = P("Intelecto e dano mágico > Espírito > mana a cada 5 s > Vigor", "Intellect and spell damage > Spirit > mp5 > Stamina"),
+		destro = P("dano mágico > Intelecto > Espírito > Vigor", "spell damage > Intellect > Spirit > Stamina"),
+		balance = P("dano mágico > Intelecto > Vigor e Espírito", "spell damage > Intellect > Stamina and Spirit"),
+	}
+end
+
 D.STAT_ORDER = {
 	arms = P("Acerto até 8% > Força > crítico > Agilidade", "Hit to 8% > Strength > crit > Agility"),
 	fury = P("Acerto até 8% > crítico > Força > Agilidade", "Hit to 8% > crit > Strength > Agility"),
@@ -314,7 +383,8 @@ D.PROFICIENCY = {
 
 ----------------------------------------------------------------------------------------------------
 -- enchants. Each: [id] = { spell = true (an enchanting spell) | item = true (arcanum, armor kit, scope),
---   en = "English name" (the game's own name is shown when it knows it), fx = effect, how = how to get (optional) }
+--   en = "English name" (the game's own name is shown when it knows it), fx = effect, how = how to get (optional),
+--   level = the character's level it needs, ilvl = the lowest item level it goes on (armor kits) }
 
 local LYDROS = P("Lorekeeper Lydros (Gládio Cruel) troca pelo Libram + reagentes", "Lorekeeper Lydros (Dire Maul) trades it for the Libram + reagents")
 local FIRESTAR = P("Mathredis Firestar (Estepes Ardentes) troca por um libram do mundo", "Mathredis Firestar (Burning Steppes) trades it for a world libram")
@@ -327,8 +397,8 @@ D.ENCH = {
 	[23799] = { spell = true, en = "Enchant Weapon - Strength", fx = P("+15 Força", "+15 Strength") },
 	[23800] = { spell = true, en = "Enchant Weapon - Agility", fx = P("+15 Agilidade", "+15 Agility") },
 	[27837] = { spell = true, en = "Enchant 2H Weapon - Agility", fx = P("+25 Agilidade", "+25 Agility") },
-	[1248510] = { spell = true, en = "Enchant 2H Weapon - Lesser Agility", fx = P("Agilidade", "Agility") },
-	[20031] = { spell = true, en = "Enchant Weapon - Superior Striking", fx = P("dano extra na arma", "extra weapon damage") },
+	[1248510] = { spell = true, en = "Enchant 2H Weapon - Lesser Agility", fx = P("+15 Agilidade", "+15 Agility") },
+	[20031] = { spell = true, en = "Enchant Weapon - Superior Striking", fx = P("+5 de dano", "+5 damage") },
 	[1248805] = { spell = true, en = "Enchant Weapon - Revelation", fx = P("chance: o próximo feitiço direto com 100% a mais de crítico", "chance: next direct spell gets 100% more crit"), how = P("fórmula por 45 Merchant's Favor, sem reputação", "formula for 45 Merchant's Favor, no reputation") },
 	[1248757] = { spell = true, en = "Enchant Weapon - Insight", fx = P("chance: dobra o Espírito por 10 s", "chance: doubles Spirit for 10 s") },
 	[23804] = { spell = true, en = "Enchant Weapon - Mighty Intellect", fx = P("+22 Intelecto", "+22 Intellect"), how = P("fórmula: Thorium Brotherhood Reverenciado", "formula: Thorium Brotherhood Revered") },
@@ -337,12 +407,12 @@ D.ENCH = {
 	[1248607] = { spell = true, en = "Enchant 2H Weapon - Mighty Spell Power", fx = P("+55 dano mágico", "+55 spell damage") },
 	[1248636] = { spell = true, en = "Enchant 2H Weapon - Mighty Healing Power", fx = P("+100 cura", "+100 healing") },
 	[20036] = { spell = true, en = "Enchant 2H Weapon - Major Intellect", fx = P("+9 Intelecto", "+9 Intellect") },
-	[22749] = { spell = true, en = "Enchant Weapon - Spell Power", fx = P("dano mágico", "spell damage"), how = P("fórmula das raides (ainda fechadas)", "formula from raids (not open yet)") },
+	[22749] = { spell = true, en = "Enchant Weapon - Spell Power", fx = P("+30 dano mágico", "+30 spell damage"), how = P("fórmula das raides (ainda fechadas)", "formula from raids (not open yet)") },
 	[1219579] = { spell = true, en = "Enchant Off-Hand - Wisdom", fx = P("+6 Intelecto, +5 Espírito", "+6 Intellect, +5 Spirit") },
-	[1219577] = { spell = true, en = "Enchant Off-Hand - Superior Intellect", fx = P("Intelecto", "Intellect") },
+	[1219577] = { spell = true, en = "Enchant Off-Hand - Superior Intellect", fx = P("+9 Intelecto", "+9 Intellect") },
 	[1219578] = { spell = true, en = "Enchant Off-Hand - Excellent Spirit", fx = P("+12 Espírito", "+12 Spirit") },
 	[1249019] = { spell = true, en = "Enchant Necklace - Strength", fx = P("+5 Força", "+5 Strength") },
-	[1249059] = { spell = true, en = "Enchant Necklace - Agility", fx = P("Agilidade (novo no Forever)", "Agility (new in Forever)") },
+	[1249059] = { spell = true, en = "Enchant Necklace - Agility", fx = P("+5 Agilidade", "+5 Agility") },
 	[1249057] = { spell = true, en = "Enchant Necklace - Spell Power", fx = P("+6 dano e cura mágicos", "+6 spell damage and healing") },
 	[1249058] = { spell = true, en = "Enchant Necklace - Healing Power", fx = P("+11 cura, +4 dano mágico", "+11 healing, +4 spell damage") },
 	[1249060] = { spell = true, en = "Enchant Necklace - Deflection", fx = P("+5 Defesa", "+5 Defense") },
@@ -350,26 +420,26 @@ D.ENCH = {
 	[13882] = { spell = true, en = "Enchant Cloak - Lesser Agility", fx = P("+3 Agilidade", "+3 Agility") },
 	[25084] = { spell = true, en = "Enchant Cloak - Subtlety", fx = P("2% menos ameaça", "2% less threat") },
 	[20014] = { spell = true, en = "Enchant Cloak - Greater Resistance", fx = P("+5 em todas as resistências", "+5 all resistances") },
-	[13794] = { spell = true, en = "Enchant Cloak - Resistance", fx = P("resistências", "resistances") },
+	[13794] = { spell = true, en = "Enchant Cloak - Resistance", fx = P("+3 em todas as resistências", "+3 all resistances") },
 	[20025] = { spell = true, en = "Enchant Chest - Greater Stats", fx = P("+4 em todos os atributos", "+4 all stats") },
 	[13941] = { spell = true, en = "Enchant Chest - Stats", fx = P("+3 em todos os atributos", "+3 all stats") },
-	[20026] = { spell = true, en = "Enchant Chest - Major Stamina", fx = P("vida", "health") },
+	[20026] = { spell = true, en = "Enchant Chest - Major Stamina", fx = P("+10 Vigor", "+10 Stamina") },
 	[20028] = { spell = true, en = "Enchant Chest - Major Intellect", fx = P("+10 Intelecto", "+10 Intellect") },
 	[20010] = { spell = true, en = "Enchant Bracer - Superior Strength", fx = P("+9 Força", "+9 Strength") },
 	[13939] = { spell = true, en = "Enchant Bracer - Greater Strength", fx = P("+7 Força", "+7 Strength") },
-	[20011] = { spell = true, en = "Enchant Bracer - Superior Stamina", fx = P("Vigor", "Stamina") },
+	[20011] = { spell = true, en = "Enchant Bracer - Superior Stamina", fx = P("+9 Vigor", "+9 Stamina") },
 	[1248665] = { spell = true, en = "Enchant Bracer - Superior Deflection", fx = P("+9 Defesa", "+9 Defense") },
-	[1248599] = { spell = true, en = "Enchant Bracer - Superior Agility", fx = P("Agilidade", "Agility") },
+	[1248599] = { spell = true, en = "Enchant Bracer - Superior Agility", fx = P("+9 Agilidade", "+9 Agility") },
 	[1248500] = { spell = true, en = "Enchant Bracer - Greater Agility", fx = P("+7 Agilidade", "+7 Agility") },
 	[1220624] = { spell = true, en = "Enchant Bracer - Greater Spellpower", fx = P("+16 poder mágico", "+16 spell power") },
 	[1248661] = { spell = true, en = "Enchant Bracer - Superior Intellect", fx = P("+9 Intelecto", "+9 Intellect") },
 	[23802] = { spell = true, en = "Enchant Bracer - Healing Power", fx = P("+24 cura, +8 dano mágico", "+24 healing, +8 spell damage") },
 	[1248498] = { spell = true, en = "Enchant Bracer - Lesser Healing Power", fx = P("+16 cura", "+16 healing") },
-	[23801] = { spell = true, en = "Enchant Bracer - Mana Regeneration", fx = P("mana a cada 5 s", "mana per 5 s") },
+	[23801] = { spell = true, en = "Enchant Bracer - Mana Regeneration", fx = P("+4 mana a cada 5 s", "+4 mana per 5 s") },
 	[1248640] = { spell = true, en = "Enchant Gloves - Superior Strength", fx = P("+15 Força", "+15 Strength") },
 	[20013] = { spell = true, en = "Enchant Gloves - Greater Strength", fx = P("+10 Força", "+10 Strength") },
-	[20012] = { spell = true, en = "Enchant Gloves - Greater Agility", fx = P("Agilidade", "Agility") },
-	[13815] = { spell = true, en = "Enchant Gloves - Agility", fx = P("Agilidade", "Agility") },
+	[20012] = { spell = true, en = "Enchant Gloves - Greater Agility", fx = P("+10 Agilidade", "+10 Agility") },
+	[13815] = { spell = true, en = "Enchant Gloves - Agility", fx = P("+7 Agilidade", "+7 Agility") },
 	[13948] = { spell = true, en = "Enchant Gloves - Minor Haste", fx = P("+1% de velocidade de ataque e de lançamento", "+1% attack and casting speed") },
 	[1213622] = { spell = true, en = "Enchant Gloves - Holy Power", fx = P("+20 dano Sagrado", "+20 Holy damage"), how = P("fórmula por 240 Merchant's Favor (Honrado com a facção de suprimentos)", "formula for 240 Merchant's Favor (Honored with the supply faction)") },
 	[1213626] = { spell = true, en = "Enchant Gloves - Arcane Power", fx = P("+20 dano Arcano", "+20 Arcane damage"), how = P("fórmula por 240 Merchant's Favor (Honrado com a facção de suprimentos)", "formula for 240 Merchant's Favor (Honored with the supply faction)") },
@@ -378,10 +448,10 @@ D.ENCH = {
 	[13935] = { spell = true, en = "Enchant Boots - Agility", fx = P("+5 Agilidade", "+5 Agility") },
 	[20020] = { spell = true, en = "Enchant Boots - Greater Stamina", fx = P("+7 Vigor", "+7 Stamina") },
 	[20024] = { spell = true, en = "Enchant Boots - Spirit", fx = P("+5 Espírito", "+5 Spirit") },
-	[13687] = { spell = true, en = "Enchant Boots - Lesser Spirit", fx = P("Espírito", "Spirit") },
+	[13687] = { spell = true, en = "Enchant Boots - Lesser Spirit", fx = P("+4 Espírito", "+4 Spirit") },
 	[1328948] = { spell = true, en = "Enchant Boots - Speed", fx = P("+8% de velocidade de movimento", "+8% movement speed") },
 	[13890] = { spell = true, en = "Enchant Boots - Minor Speed", fx = P("+4% de velocidade de movimento", "+4% movement speed") },
-	[20017] = { spell = true, en = "Enchant Shield - Greater Stamina", fx = P("Vigor", "Stamina") },
+	[20017] = { spell = true, en = "Enchant Shield - Greater Stamina", fx = P("+9 Vigor", "+9 Stamina") },
 	[18330] = { item = true, en = "Arcanum of Focus", fx = P("+8 dano e cura mágicos", "+8 spell damage and healing"), how = LYDROS },
 	[18329] = { item = true, en = "Arcanum of Rapidity", fx = P("+1% de aceleração", "+1% haste"), how = LYDROS },
 	[18331] = { item = true, en = "Arcanum of Protection", fx = P("+1% de esquiva", "+1% dodge"), how = LYDROS },
@@ -389,10 +459,44 @@ D.ENCH = {
 	[11647] = { item = true, en = "Lesser Arcanum of Voracity", fx = P("+8 Agilidade", "+8 Agility"), how = FIRESTAR },
 	[11649] = { item = true, en = "Lesser Arcanum of Voracity", fx = P("+8 Espírito", "+8 Spirit"), how = FIRESTAR },
 	[11642] = { item = true, en = "Lesser Arcanum of Constitution", fx = P("+100 de vida", "+100 health"), how = FIRESTAR },
-	[252487] = { item = true, en = "Mystic Rugged Armor Kit", fx = P("+6 poder mágico, +40 armadura", "+6 spell power, +40 armor"), how = KIT },
-	[252488] = { item = true, en = "Forceful Rugged Armor Kit", fx = P("+10 poder de ataque, +40 armadura", "+10 attack power, +40 armor"), how = KIT },
+	[252487] = { item = true, en = "Mystic Rugged Armor Kit", fx = P("+6 poder mágico, +40 armadura", "+6 spell power, +40 armor"), how = KIT, level = 50, ilvl = 35 },
+	[252488] = { item = true, en = "Forceful Rugged Armor Kit", fx = P("+10 poder de ataque, +40 armadura", "+10 attack power, +40 armor"), how = KIT, level = 50, ilvl = 35 },
 	[10548] = { item = true, en = "Sniper Scope", fx = P("+7 de dano à distância", "+7 ranged damage"), how = P("Engenharia", "Engineering") },
-	[10546] = { item = true, en = "Deadly Scope", fx = P("+5 de dano à distância", "+5 ranged damage"), how = P("Engenharia", "Engineering") },
+	[10546] = { item = true, en = "Deadly Scope", fx = P("+5 de dano à distância", "+5 ranged damage"), how = P("Engenharia", "Engineering"), level = 30 },
+	-- the low-cost ones (D.ENCH_LOW)
+	[13746] = { spell = true, en = "Enchant Cloak - Greater Defense", fx = P("+60 armadura", "+60 armor") },
+	[13858] = { spell = true, en = "Enchant Chest - Superior Stamina", fx = P("+8 Vigor", "+8 Stamina") },
+	[13640] = { spell = true, en = "Enchant Chest - Greater Stamina", fx = P("+6 Vigor", "+6 Stamina") },
+	[13917] = { spell = true, en = "Enchant Chest - Superior Intellect", fx = P("+8 Intelecto", "+8 Intellect") },
+	[13663] = { spell = true, en = "Enchant Chest - Greater Intellect", fx = P("+6 Intelecto", "+6 Intellect") },
+	[13945] = { spell = true, en = "Enchant Bracer - Greater Stamina", fx = P("+7 Vigor", "+7 Stamina") },
+	[13648] = { spell = true, en = "Enchant Bracer - Stamina", fx = P("+5 Vigor", "+5 Stamina") },
+	[13661] = { spell = true, en = "Enchant Bracer - Strength", fx = P("+5 Força", "+5 Strength") },
+	[13822] = { spell = true, en = "Enchant Bracer - Intellect", fx = P("+5 Intelecto", "+5 Intellect") },
+	[13846] = { spell = true, en = "Enchant Bracer - Greater Spirit", fx = P("+7 Espírito", "+7 Spirit") },
+	[13642] = { spell = true, en = "Enchant Bracer - Spirit", fx = P("+5 Espírito", "+5 Spirit") },
+	[13887] = { spell = true, en = "Enchant Gloves - Strength", fx = P("+7 Força", "+7 Strength") },
+	[13836] = { spell = true, en = "Enchant Boots - Stamina", fx = P("+5 Vigor", "+5 Stamina") },
+	[13644] = { spell = true, en = "Enchant Boots - Lesser Stamina", fx = P("+4 Vigor", "+4 Stamina") },
+	[13637] = { spell = true, en = "Enchant Boots - Lesser Agility", fx = P("+4 Agilidade", "+4 Agility") },
+	[13817] = { spell = true, en = "Enchant Shield - Stamina", fx = P("+7 Vigor", "+7 Stamina") },
+	[13631] = { spell = true, en = "Enchant Shield - Lesser Stamina", fx = P("+5 Vigor", "+5 Stamina") },
+	[13943] = { spell = true, en = "Enchant Weapon - Greater Striking", fx = P("+4 de dano", "+4 damage") },
+	[13693] = { spell = true, en = "Enchant Weapon - Striking", fx = P("+3 de dano", "+3 damage") },
+	[13937] = { spell = true, en = "Enchant 2H Weapon - Greater Impact", fx = P("+7 de dano", "+7 damage") },
+	[13695] = { spell = true, en = "Enchant 2H Weapon - Impact", fx = P("+6 de dano", "+6 damage") },
+	[7793] = { spell = true, en = "Enchant 2H Weapon - Lesser Intellect", fx = P("+5 Intelecto", "+5 Intellect") },
+	[252462] = { item = true, en = "Mystic Thick Armor Kit", fx = P("+5 poder mágico, +32 armadura", "+5 spell power, +32 armor"), how = KIT, level = 40, ilvl = 25 },
+	[252463] = { item = true, en = "Forceful Thick Armor Kit", fx = P("+8 poder de ataque, +32 armadura", "+8 attack power, +32 armor"), how = KIT, level = 40, ilvl = 25 },
+	[252452] = { item = true, en = "Mystic Heavy Armor Kit", fx = P("+4 poder mágico, +24 armadura", "+4 spell power, +24 armor"), how = KIT, level = 30, ilvl = 15 },
+	[252453] = { item = true, en = "Forceful Heavy Armor Kit", fx = P("+6 poder de ataque, +24 armadura", "+6 attack power, +24 armor"), how = KIT, level = 30, ilvl = 15 },
+	[252436] = { item = true, en = "Mystic Medium Armor Kit", fx = P("+2 poder mágico, +16 armadura", "+2 spell power, +16 armor"), how = KIT, level = 15 },
+	[252437] = { item = true, en = "Forceful Medium Armor Kit", fx = P("+4 poder de ataque, +16 armadura", "+4 attack power, +16 armor"), how = KIT, level = 15 },
+	[15564] = { item = true, en = "Rugged Armor Kit", fx = P("+5 Vigor, +40 armadura", "+5 Stamina, +40 armor"), how = KIT, level = 40, ilvl = 35 },
+	[8173] = { item = true, en = "Thick Armor Kit", fx = P("+4 Vigor, +32 armadura", "+4 Stamina, +32 armor"), how = KIT, level = 30, ilvl = 25 },
+	[4265] = { item = true, en = "Heavy Armor Kit", fx = P("+3 Vigor, +24 armadura", "+3 Stamina, +24 armor"), how = KIT, level = 20, ilvl = 15 },
+	[2313] = { item = true, en = "Medium Armor Kit", fx = P("+2 Vigor, +16 armadura", "+2 Stamina, +16 armor"), how = KIT, level = 5 },
+	[4407] = { item = true, en = "Accurate Scope", fx = P("+3 de dano à distância", "+3 ranged damage"), how = P("Engenharia", "Engineering"), level = 20 },
 	[18182] = { item = true, en = "Chromatic Mantle of the Dawn", fx = P("+5 em todas as resistências", "+5 all resistances"), how = P("Argent Dawn", "Argent Dawn") },
 }
 
@@ -402,7 +506,8 @@ D.ENCH_SLOT = {
 	weapon = 16, twohand = 16, offhand = 17, shield = 17, ranged = 18,
 }
 
--- per spec: { slot, best, cheap } (cheap = the cheaper / budget / alternative option)
+-- per spec: { slot, best, alt } (alt = the list's other option: often as dear as the best, so the window only uses it
+-- to recognize it on the item; the low-cost suggestion is D.ENCH_LOW)
 local CASTER = {
 	{ "head", 18330 }, { "neck", 1249057 }, { "back", 25084, 20014 }, { "chest", 252487, 20025 },
 	{ "wrist", 1220624, 1248661 }, { "hands", 252487, 13948 }, { "legs", 18330, 252487 }, { "feet", 252487, 1328948 },
@@ -446,7 +551,8 @@ local TANK = {
 
 D.ENCHANTS = {
 	arms = Copy(STRENGTH, { twohand = { "twohand", 20034, 1248668 } }),
-	fury = Copy(STRENGTH),
+	-- (the second weapon isn't on the list: the main hand's, and the window says so)
+	fury = Copy(STRENGTH, { offhand = { "offhand", 20034, 23799, true } }),
 	protwar = TANK,
 	ret = Copy(STRENGTH, { twohand = { "twohand", 20034, 1219580 }, hands = { "hands", 1248640, 1213622 }, head = { "head", 11645 }, legs = { "legs", 11645 } }),
 	shockadin = Copy(STRENGTH, { twohand = { "twohand", 1219580, 20034 } }),
@@ -479,10 +585,41 @@ D.ENCHANTS = {
 }
 -- a slot the spec's list leaves out gets the best of the role's table (4th field true: the window says
 -- it's not on the spec's list). Those rows only show when something is worn there.
+-- low cost, per kind of spec and slot: small enchants made with a few cheap reagents and plain armor kits, the most
+-- useful first. The window offers the first one for sale on the auction house, else the first of the list
+-- (ns.Enchants). Head, neck, shoulder and off-hand items have no small enchant.
+local LOW = {}
+LOW[TANK] = {
+	back = { 13882, 13746 }, chest = { 13858, 13640, 15564, 8173, 4265, 2313, 252463, 252453, 252437 }, wrist = { 13945, 13648 },
+	hands = { 13887, 15564, 8173, 4265, 2313, 252463, 252453, 252437 }, legs = { 15564, 8173, 4265, 2313, 252463, 252453, 252437 }, feet = { 13836, 13644, 15564, 8173, 4265, 2313, 252463, 252453, 252437 },
+	shield = { 13817, 13631 }, weapon = { 13943, 13693 }, twohand = { 1248511, 13937, 13695 },
+}
+LOW[STRENGTH] = {
+	back = { 13882 }, chest = { 13941, 252463, 252453, 252437, 13858, 13640, 8173, 4265, 2313 }, wrist = { 13939, 13661 },
+	hands = { 13887, 252463, 252453, 252437, 8173, 4265, 2313 }, legs = { 252463, 252453, 252437, 8173, 4265, 2313 }, feet = { 13935, 13637, 252463, 252453, 252437, 8173, 4265, 2313 },
+	weapon = { 13943, 13693 }, offhand = { 13943, 13693 }, twohand = { 1248511, 13937, 13695 },
+}
+LOW[AGILITY] = {
+	back = { 13882 }, chest = { 13941, 252463, 252453, 252437, 13858, 13640, 8173, 4265, 2313 }, wrist = { 1248500 },
+	hands = { 13815, 252463, 252453, 252437, 8173, 4265, 2313 }, legs = { 252463, 252453, 252437, 8173, 4265, 2313 }, feet = { 13935, 13637, 252463, 252453, 252437, 8173, 4265, 2313 },
+	weapon = { 13943, 13693 }, offhand = { 13943, 13693 }, twohand = { 1248510, 13937, 13695 }, ranged = { 10546, 4407 },
+}
+LOW[CASTER] = {
+	back = { 13794 }, chest = { 252462, 252452, 252436, 13917, 13663, 8173, 4265, 2313 }, wrist = { 13822 },
+	hands = { 252462, 252452, 252436, 8173, 4265, 2313 }, legs = { 252462, 252452, 252436, 8173, 4265, 2313 }, feet = { 252462, 252452, 252436, 13836, 13644, 8173, 4265, 2313 },
+	weapon = { 1248805 }, twohand = { 1248805, 7793 },
+}
+LOW[HEALER] = {
+	back = { 13794 }, chest = { 13917, 13663, 252462, 252452, 252436, 8173, 4265, 2313 }, wrist = { 1248498, 13846, 13642 },
+	hands = { 252462, 252452, 252436, 8173, 4265, 2313 }, legs = { 252462, 252452, 252436, 8173, 4265, 2313 }, feet = { 13687, 13644, 252462, 252452, 252436, 8173, 4265, 2313 },
+	weapon = { 1248757 }, twohand = { 1248757, 7793 },
+}
+D.ENCH_LOW = {} -- [spec key] = { [slot] = ids }
 for class, specs in pairs(D.SPECS) do
 	for _, s in ipairs(specs) do
 		local role = (s.role == "heal" and HEALER) or (s.role == "tank" and TANK) or (s.spell and CASTER)
 			or ((class == "ROGUE" or class == "HUNTER" or s.key == "cat") and AGILITY) or STRENGTH
+		D.ENCH_LOW[s.key] = LOW[role]
 		local list = D.ENCHANTS[s.key] or {}
 		local have = {}
 		for _, e in ipairs(list) do have[e[1]] = true end
@@ -499,7 +636,8 @@ D.ENCHANTS_NOTE = {
 }
 
 ----------------------------------------------------------------------------------------------------
--- consumables. [id] = { cat, fx }. cat: flask elixir food drink potion weapon scroll rune other
+-- consumables. [id] = { cat, fx, level }. cat: flask elixir food drink potion weapon scroll rune other; level: the
+-- level it asks for (nil: the game's). D.CONS_FAMILY below adds the ones for the way up.
 
 D.CONS = {
 	[13510] = { "flask", P("+1200 de vida máxima, 2 h", "+1,200 max health, 2 hr") },
@@ -508,23 +646,23 @@ D.CONS = {
 	[274274] = { "flask", P("30 Vigor; 2% crítico só em Mount Hyjal, Hyjal Summit e Barrow Deeps", "30 Stamina; 2% crit only in Mount Hyjal, Hyjal Summit and Barrow Deeps") },
 	[274273] = { "flask", P("30 Vigor; 2% acerto só nas zonas de Hyjal e Barrow Deeps", "30 Stamina; 2% hit only in the Hyjal zones and Barrow Deeps") },
 	[274275] = { "flask", P("30 Vigor; 2% menos esquiva e aparo do alvo (Hyjal, Barrow Deeps)", "30 Stamina; 2% less dodge and parry (Hyjal, Barrow Deeps)") },
-	[250351] = { "elixir", P("25 Força, 2% crítico, 30 min", "25 Strength, 2% crit, 30 min") },
+	[250351] = { "elixir", P("25 Força, 2% crítico, 1 h", "25 Strength, 2% crit, 1 hr") },
 	[13452] = { "elixir", P("25 Agilidade, 2% crítico, 30 min", "25 Agility, 2% crit, 30 min") },
 	[9206] = { "elixir", P("25 Força, 1 h", "25 Strength, 1 hr") },
 	[9187] = { "elixir", P("25 Agilidade, 1 h", "25 Agility, 1 hr") },
-	[250350] = { "elixir", P("18 Força e 18 Agilidade, 30 min", "18 Strength and 18 Agility, 30 min") },
-	[250328] = { "elixir", P("25 Agilidade e Intelecto, 30 min", "25 Agility and Intellect, 30 min") },
+	[250350] = { "elixir", P("18 Força e 18 Agilidade, 1 h", "18 Strength and 18 Agility, 1 hr") },
+	[250328] = { "elixir", P("25 Agilidade e Intelecto, 1 h", "25 Agility and Intellect, 1 hr") },
 	[13454] = { "elixir", P("35 dano mágico, 1 h", "35 spell damage, 1 hr") },
-	[9264] = { "elixir", P("40 dano de Sombra, 30 min", "40 Shadow damage, 30 min") },
-	[250343] = { "elixir", P("40 dano de Natureza, 30 min", "40 Nature damage, 30 min") },
+	[9264] = { "elixir", P("40 dano de Sombra, 1 h", "40 Shadow damage, 1 hr") },
+	[250343] = { "elixir", P("40 dano de Natureza, 1 h", "40 Nature damage, 1 hr") },
 	[6373] = { "elixir", P("10 dano de Fogo", "10 Fire damage") },
-	[17708] = { "elixir", P("15 dano de Gelo, 30 min", "15 Frost damage, 30 min") },
-	[250337] = { "elixir", P("25 Intelecto, 2% crítico, 30 min", "25 Intellect, 2% crit, 30 min") },
-	[250338] = { "elixir", P("25 Espírito, 2% crítico, 30 min", "25 Spirit, 2% crit, 30 min") },
-	[250333] = { "elixir", P("40 cura, 30 min", "40 healing, 30 min") },
-	[250341] = { "elixir", P("20 mana a cada 5 s, 30 min", "20 mana every 5 s, 30 min") },
-	[250329] = { "elixir", P("400 vida e 500 armadura, 30 min", "400 health and 500 armor, 30 min") },
-	[250335] = { "elixir", P("400 de vida máxima, 30 min", "400 max health, 30 min") },
+	[17708] = { "elixir", P("15 dano de Gelo, 1 h", "15 Frost damage, 1 hr") },
+	[250337] = { "elixir", P("25 Intelecto, 2% crítico, 1 h", "25 Intellect, 2% crit, 1 hr") },
+	[250338] = { "elixir", P("25 Espírito, 2% crítico, 1 h", "25 Spirit, 2% crit, 1 hr") },
+	[250333] = { "elixir", P("40 cura, 1 h", "40 healing, 1 hr") },
+	[250341] = { "elixir", P("20 mana a cada 5 s, 1 h", "20 mana every 5 s, 1 hr") },
+	[250329] = { "elixir", P("400 vida e 500 armadura, 1 h", "400 health and 500 armor, 1 hr") },
+	[250335] = { "elixir", P("400 de vida máxima, 1 h", "400 max health, 1 hr") },
 	[13445] = { "elixir", P("450 armadura, 1 h", "450 armor, 1 hr") },
 	[13453] = { "elixir", P("18 Força e 18 Vigor, 1 h", "18 Strength and 18 Stamina, 1 hr") },
 	[20004] = { "elixir", P("20 vida a cada 5 s, 1 h", "20 health every 5 s, 1 hr") },
@@ -579,48 +717,183 @@ D.CONS = {
 	[20844] = { "weapon", P("veneno numa adaga (normalmente a principal)", "poison on one dagger (usually the main hand)") },
 	[8928] = { "weapon", P("veneno na outra adaga", "poison on the other dagger") },
 }
-D.CONS_CAT = {
-	flask = P("Frasco", "Flask"), elixir = P("Elixir", "Elixir"), food = P("Comida", "Food"), drink = P("Bebida", "Drink"),
-	potion = P("Poção", "Potion"), weapon = P("Arma", "Weapon"), scroll = P("Pergaminho", "Scroll"),
-	rune = P("Runa / outro", "Rune / other"), other = P("Bônus", "Buff"),
+-- families: what does the same job, one of them at a time. { id, value } in any order; the value only ranks the family
+-- (the bonus itself, or what it is worth next to the others). A family shows as one line: what the character has, or
+-- the best and a low-cost one for its level (asked in game). Levels and effects checked on 2026-12-23.
+D.CONS_FAMILY = {}
+local FAMILY = D.CONS_FAMILY
+-- rows: { id, amount, level, value (the amount when nil) }; text: "%s" is the amount
+local function Family(key, cat, pt, en, rows)
+	local f = FAMILY[key] or {}
+	FAMILY[key] = f
+	for _, r in ipairs(rows) do
+		local def = D.CONS[r[1]]
+		if not def then
+			def = { cat, P(pt:format(tostring(r[2])), en:format(tostring(r[2]))) }
+			D.CONS[r[1]] = def
+		end
+		def[3] = def[3] or r[3]
+		f[#f + 1] = { r[1], r[4] or r[2] }
+	end
+end
+-- a family of consumables already described above: { id, value }
+local function Known(key, rows)
+	local f = FAMILY[key] or {}
+	FAMILY[key] = f
+	for _, r in ipairs(rows) do f[#f + 1] = r end
+end
+
+Known("flask_dps", { { 274274, 3 }, { 274275, 2 }, { 13510, 1 } })
+Known("flask_tank", { { 13510, 2 }, { 274275, 1 } })
+Known("flask_protpal", { { 13510, 2 }, { 13512, 1 } })
+Known("flask_spell", { { 13512, 1 } })
+Known("flask_mana", { { 13511, 1 } })
+
+Family("elixir_str", "elixir", "+%s Força, 1 h", "+%s Strength, 1 hr", {
+	{ 250351, 25, 55, 30 }, { 9206, 25, 48 }, { 250350, 18, 55, 24 }, { 13453, 18, 45, 20 }, { 250349, 10, 45 }, { 3391, 8, 20 }, { 2454, 4, 1 } })
+Family("elixir_agi", "elixir", "+%s Agilidade, 1 h", "+%s Agility, 1 hr", {
+	{ 13452, 25, nil, 30 }, { 9187, 25, 38 }, { 250328, 25, 55, 24 }, { 8949, 15, 27 }, { 3390, 8, 18 }, { 2457, 4, 2 } })
+Family("elixir_health", "elixir", "+%s de vida máxima, 1 h", "+%s max health, 1 hr", {
+	{ 250335, 400, 55 }, { 250329, 400, 55, 390 }, { 250334, 200, 45 }, { 3825, 120, 25 }, { 2458, 27, 2 } })
+Family("elixir_def", "elixir", "+%s armadura, 1 h", "+%s armor, 1 hr", {
+	{ 13445, 450 }, { 8951, 250, 29 }, { 3389, 150, 16 }, { 5997, 50, 1 } })
+Family("elixir_regen", "elixir", "%s vida a cada 5 s, 1 h", "%s health every 5 s, 1 hr", { { 20004, 20 }, { 3388, 6, 15 } })
+Family("elixir_spell", "elixir", "+%s dano mágico, 1 h", "+%s spell damage, 1 hr", {
+	{ 13454, 35 }, { 9155, 20, 37 }, { 250342, 15, 25 }, { 247754, 5, 1 } })
+Known("elixir_shadow", { { 9264, 40 } })
+Known("elixir_nature", { { 250343, 40 } })
+Known("elixir_fire", { { 6373, 10 } })
+Known("elixir_frost", { { 17708, 15 } })
+Family("elixir_holy", "elixir", "+%s dano Sagrado, 1 h", "+%s Holy damage, 1 hr", { { 21546, 40, 40 } })
+Family("elixir_int", "elixir", "+%s Intelecto, 1 h", "+%s Intellect, 1 hr", {
+	{ 250337, 25, 55, 30 }, { 9179, 25, 37 }, { 250354, 10, 45 }, { 250353, 6, 25 }, { 3383, 3, 10 } })
+Family("elixir_int", "elixir", "+%s Intelecto e Espírito, 1 h", "+%s Intellect and Spirit, 1 hr", { { 13447, 18, 38, 24 } })
+Family("elixir_spi", "elixir", "+%s Espírito, 1 h", "+%s Spirit, 1 hr", {
+	{ 250338, 25, 55, 30 }, { 250347, 18, 55 }, { 250346, 10, 45 }, { 250345, 6, 25 }, { 250344, 3, 5 } })
+Family("elixir_heal", "elixir", "+%s cura, 1 h", "+%s healing, 1 hr", { { 250333, 40, 55 }, { 250332, 30, 45 }, { 250331, 20, 25 }, { 250330, 10, 5 } })
+Family("elixir_mp5", "elixir", "%s mana a cada 5 s, 1 h", "%s mana every 5 s, 1 hr", { { 250341, 20, 55 }, { 20007, 12, 40 }, { 250340, 6, 25 }, { 250339, 3, 5 } })
+Known("elixir_arthas", { { 9088, 1 } })
+D.CONS[6373][3], D.CONS[17708][3], D.CONS[9264][3], D.CONS[250343][3] = 18, 28, 40, 55
+
+Known("buff_ap", { { 12460, 40 }, { 246948, 35 }, { 12820, 35 } })
+Known("buff_str", { { 12451, 30 }, { 8410, 25 } })
+
+-- food: Forever has one per stat every ten levels (1, 5, 15, 25, 35, 45), and it gives a little more experience
+local FOOD_PT, FOOD_EN = ", comida, 15 min", ", food, 15 min"
+local FOOD = {
+	str = { { 250071, 20, 45 }, { 250065, 15, 35 }, { 250074, 10, 25 }, { 5480, 5, 15 }, { 3220, 3, 5 }, { 3726, 3, 5 }, { 2687, 3, 5 }, { 2681, 1, 1 }, { 2888, 1, 1 } },
+	agi = { { 250069, 20, 45 }, { 3728, 10, 25 }, { 3727, 5, 15 }, { 3664, 5, 15 }, { 3662, 3, 5 }, { 2684, 3, 5 }, { 2680, 1, 1 } },
+	sta = { { 6038, 10, 25 }, { 250078, 10, 25 }, { 5527, 5, 15 }, { 3729, 5, 15 }, { 3666, 5, 15 }, { 3665, 5, 15 }, { 250080, 3, 5 }, { 5479, 3, 5 }, { 3663, 3, 5 },
+		{ 5472, 1, 1 }, { 5474, 1, 1 }, { 5525, 1, 1 }, { 6888, 1, 1 } },
+	int = { { 250076, 15, 35 }, { 250073, 10, 25 }, { 4457, 10, 25 }, { 2683, 3, 5 }, { 250077, 3, 5 }, { 2682, 1, 1 }, { 5477, 1, 1 }, { 250079, 1, 1 } },
+}
+Family("food_str", "food", "+%s Força" .. FOOD_PT, "+%s Strength" .. FOOD_EN, FOOD.str)
+Family("food_str", "food", "+%s poder de ataque" .. FOOD_PT, "+%s attack power" .. FOOD_EN, { { 8364, 20, 25, 9.5 } })
+Known("food_str", { { 250070, 20 }, { 20452, 20 }, { 13934, 19 }, { 13932, 19 }, { 13928, 18 } })
+Family("food_agi", "food", "+%s Agilidade" .. FOOD_PT, "+%s Agility" .. FOOD_EN, FOOD.agi)
+Known("food_agi", { { 250072, 20 }, { 13928, 19 }, { 13932, 18 }, { 18045, 15 }, { 8364, 9 } })
+Family("food_sta", "food", "+%s Vigor" .. FOOD_PT, "+%s Stamina" .. FOOD_EN, FOOD.sta)
+Known("food_sta", { { 21023, 25 }, { 250068, 20 }, { 286152, 12 } })
+Family("food_int", "food", "+%s Intelecto" .. FOOD_PT, "+%s Intellect" .. FOOD_EN, FOOD.int)
+Known("food_int", { { 250066, 20 }, { 250067, 20 } })
+-- casters: spell damage food when there is, else Intellect (worth a little less)
+Known("food_spell", { { 13935, 28 }, { 13933, 28 }, { 13931, 22 } })
+for _, r in ipairs(FAMILY.food_int) do FAMILY.food_spell[#FAMILY.food_spell + 1] = { r[1], r[2] * 0.8 } end
+Family("drink_heal", "drink", "mana, depois +%s cura, 15 min", "mana, then +%s healing, 15 min", { { 249870, 44, 45 }, { 249869, 33, 35 }, { 249868, 22, 25 }, { 249867, 11, 15 }, { 249866, 7, 5 }, { 249865, 2, 1 } })
+for _, id in ipairs({ 250070, 250072, 250066, 250067, 250068 }) do D.CONS[id][3] = 45 end
+Known("drink_spi", { { 18284, 25 } })
+Known("drink_sta", { { 21151, 15 } })
+Known("chili", { { 12217, 1 } })
+
+-- weapon: a stone for blades, a weight for blunt weapons (by the weapon in hand), or an oil
+Family("stone_blade", "weapon", "+%s dano por golpe (lâminas), 30 min", "+%s damage per hit (blades), 30 min", {
+	{ 12404, 8, 35 }, { 7964, 6, 25 }, { 2871, 4, 15 }, { 2863, 3, 5 }, { 2862, 2, 1 } })
+Family("stone_blunt", "weapon", "+%s dano por golpe (maças e bastões), 30 min", "+%s damage per hit (maces and staves), 30 min", {
+	{ 12643, 8, 35 }, { 7965, 6, 25 }, { 3241, 4, 15 }, { 3240, 3, 5 }, { 3239, 2, 1 } })
+Known("stone_blade", { { 18262, 12 } })
+Known("stone_blunt", { { 18262, 12 } })
+Family("oil_spell", "weapon", "+%s dano e cura mágicos, 30 min", "+%s spell damage and healing, 30 min", { { 20749, 36, 45 }, { 20750, 24, 40 }, { 20746, 16, 30 }, { 20744, 8, 5 } })
+Family("oil_mana", "weapon", "%s mana a cada 5 s e um pouco de cura, 30 min", "%s mana every 5 s and some healing, 30 min", { { 20748, 15, 45 }, { 20747, 10, 40 }, { 20745, 5, 20 } })
+Known("poison", { { 20844, 2 }, { 8928, 1 } })
+
+Family("scroll_str", "scroll", "+%s Força, 30 min", "+%s Strength, 30 min", { { 10310, 17, 55 }, { 4426, 13, 40 }, { 2289, 9, 25 }, { 954, 5, 10 } })
+Family("scroll_agi", "scroll", "+%s Agilidade, 30 min", "+%s Agility, 30 min", { { 10309, 17, 55 }, { 4425, 13, 40 }, { 1477, 9, 25 }, { 3012, 5, 10 } })
+Family("scroll_sta", "scroll", "+%s Vigor, 30 min", "+%s Stamina, 30 min", { { 10307, 16, 50 }, { 4422, 12, 35 }, { 1711, 8, 20 }, { 1180, 4, 5 } })
+Family("scroll_int", "scroll", "+%s Intelecto, 30 min", "+%s Intellect, 30 min", { { 10308, 16, 50 }, { 4419, 12, 35 }, { 2290, 8, 20 }, { 955, 4, 5 } })
+Family("scroll_spi", "scroll", "+%s Espírito, 30 min", "+%s Spirit, 30 min", { { 10306, 15, 45 }, { 4424, 11, 30 }, { 1712, 7, 15 }, { 1181, 3, 1 } })
+Family("scroll_armor", "scroll", "+%s armadura, 30 min", "+%s armor, 30 min", { { 10305, 240, 45 }, { 4421, 180, 30 }, { 1478, 120, 15 }, { 3013, 60, 1 } })
+Known("staff_arcane", { { 277502, 2 }, { 277494, 1 } })
+Known("staff_fire", { { 277500, 2 }, { 277502, 1 } })
+Known("staff_frost", { { 277501, 2 }, { 277502, 1 } })
+
+Family("potion_ap", "potion", "+%s poder de ataque, 30 s", "+%s attack power, 30 s", { { 250943, 80, 55 }, { 250942, 56, 45 }, { 250941, 40, 35 }, { 250940, 28, 25 }, { 250939, 18, 15 }, { 250938, 12, 5 } })
+Family("potion_spell", "potion", "+%s dano mágico, 30 s", "+%s spell damage, 30 s", { { 250937, 47, 55 }, { 250936, 33, 45 }, { 250935, 23, 35 }, { 250934, 16, 25 }, { 250933, 11, 15 }, { 250932, 7, 5 } })
+Family("potion_mender", "potion", "+%s cura, 30 s", "+%s healing, 30 s", { { 250949, 88, 55 }, { 250948, 62, 45 }, { 250947, 44, 35 }, { 250946, 31, 25 }, { 250945, 20, 15 }, { 250944, 13, 5 } })
+Family("potion_health", "potion", "%s de vida", "%s health", { { 13446, "1313-2188", 45, 1750 }, { 3928, "875-1125", 35, 1000 }, { 1710, "569-731", 21, 650 }, { 929, "350-450", 12, 400 }, { 858, "175-225", 3, 200 }, { 118, "88-113", 1, 100 } })
+Family("potion_mana", "potion", "%s de mana", "%s mana", { { 13444, "1350-2250", 49, 1800 }, { 13443, "900-1500", 41, 1200 }, { 6149, "700-900", 31, 800 }, { 3827, "455-585", 22, 520 }, { 3385, "280-360", 14, 320 }, { 2455, "140-180", 5, 160 } })
+Family("potion_rage", "potion", "%s de Raiva", "%s Rage", { { 13442, "45-75", 46, 90 }, { 5633, "30-60", 25, 45 }, { 5631, "20-40", 4, 30 } })
+Known("potion_armor", { { 13455, 1 } })
+Known("potion_free", { { 5634, 1 } })
+Known("potion_both", { { 18253, 1 } })
+Known("rune_mana", { { 12662, 2 }, { 20520, 1 } })
+Known("energy", { { 7676, 1 } })
+
+D.CONS_FAMILY_NAME = {
+	flask = P("Frasco", "Flask"),
+	elixir_str = P("Elixir de Força", "Strength elixir"), elixir_agi = P("Elixir de Agilidade", "Agility elixir"),
+	elixir_health = P("Elixir de vida", "Health elixir"), elixir_def = P("Elixir de armadura", "Armor elixir"),
+	elixir_regen = P("Elixir de regeneração", "Regeneration elixir"), elixir_spell = P("Elixir de dano mágico", "Spell damage elixir"),
+	elixir_shadow = P("Elixir de Sombra", "Shadow elixir"), elixir_nature = P("Elixir de Natureza", "Nature elixir"),
+	elixir_fire = P("Elixir de Fogo", "Fire elixir"), elixir_frost = P("Elixir de Gelo", "Frost elixir"), elixir_holy = P("Elixir Sagrado", "Holy elixir"),
+	elixir_int = P("Elixir de Intelecto", "Intellect elixir"), elixir_spi = P("Elixir de Espírito", "Spirit elixir"),
+	elixir_heal = P("Elixir de cura", "Healing elixir"), elixir_mp5 = P("Elixir de mana", "Mana elixir"), elixir_arthas = P("Elixir de resistência", "Resistance elixir"),
+	buff_ap = P("Bônus de poder de ataque", "Attack power buff"), buff_str = P("Bônus de Força", "Strength buff"),
+	food = P("Comida", "Food"), drink = P("Bebida", "Drink"), chili = P("Comida extra", "Extra food"),
+	stone_blade = P("Pedra de afiar", "Sharpening stone"), stone_blunt = P("Contrapeso", "Weightstone"), oil = P("Óleo da arma", "Weapon oil"), poison = P("Venenos", "Poisons"),
+	scroll_str = P("Pergaminho de Força", "Strength scroll"), scroll_agi = P("Pergaminho de Agilidade", "Agility scroll"), scroll_sta = P("Pergaminho de Vigor", "Stamina scroll"),
+	scroll_int = P("Pergaminho de Intelecto", "Intellect scroll"), scroll_spi = P("Pergaminho de Espírito", "Spirit scroll"), scroll_armor = P("Pergaminho de armadura", "Armor scroll"),
+	staff = P("Pergaminho do cajado", "Staff scroll"),
+	potion_ap = P("Poção de poder de ataque", "Attack power potion"), potion_spell = P("Poção de dano mágico", "Spell damage potion"), potion_mender = P("Poção de poder de cura", "Healing power potion"),
+	potion_health = P("Poção de vida", "Healing potion"), potion_mana = P("Poção de mana", "Mana potion"), potion_rage = P("Poção de Raiva", "Rage potion"),
+	potion_armor = P("Poção de armadura", "Armor potion"), potion_free = P("Poção de ação livre", "Free action potion"), potion_both = P("Poção de vida e mana", "Health and mana potion"),
+	rune_mana = P("Runa de mana", "Mana rune"), energy = P("Energia", "Energy"),
 }
 
--- per spec: best = the strongest options, low = the cheaper ones
--- ("cheaper", "budget", "when X is too expensive") plus potions and runes
-local STR_BEST = { 250351, 274274, 13510, 246948, 12451, 20452, 18262, 13442 }
-local STR_LOW = { 9206, 250350, 12820, 250070, 13934, 12404, 12643, 250943 }
-local CASTER_LOW = { 13931, 250066, 13444, 12662, 20520 }
-D.CONSUMABLES = {
-	arms = { best = STR_BEST, low = STR_LOW },
-	fury = { best = STR_BEST, low = STR_LOW },
-	protwar = { best = { 13510, 13445, 250335, 13453, 13455, 21023, 274275, 21151 }, low = { 20004, 250068, 286152, 12404, 12643, 13446, 5634 } },
-	holypal = { best = { 13511, 250333, 250341, 249870, 20747, 250949 }, low = { 250066, 250067, 13444, 20520, 12662 } },
-	protpal = { best = { 13510, 13512, 13454, 13445, 20750, 13935, 13455 }, low = { 9088, 21151, 12217, 13444, 20520, 5634 } },
-	ret = { best = { 13512, 250351, 13454, 20750, 274275, 250937 }, low = { 12460, 12820, 12217, 250943, 13444, 20520 } },
-	shockadin = { best = { 13512, 13454, 20750, 250937 }, low = { 13931, 13444, 20520 } },
-	bm = { best = { 13452, 274274, 13928, 250943 }, low = { 9187, 250328, 250072, 13444, 20520 } },
-	mm = { best = { 13452, 274274, 13928, 250943 }, low = { 9187, 250328, 250072, 13444, 20520 } },
-	sv = { best = { 13452, 12460, 274275, 18262, 13928, 250943 }, low = { 12820, 12404, 13444, 12662 } },
-	assa = { best = { 13452, 274274, 18262, 250072, 20844, 8928 }, low = { 9187, 12404, 13928, 250943, 7676 } },
-	combat = { best = { 13452, 274274, 18262, 250072, 7676 }, low = { 9187, 12404, 13928, 250943 } },
-	sub = { best = { 13452, 274274, 18262, 250072 }, low = { 9187, 12404, 13928, 250943 } },
-	disc = { best = { 13511, 250333, 250341, 249870, 250949 }, low = { 20747, 250066, 250067, 13444, 12662, 20520 } },
-	holypri = { best = { 13511, 250333, 250341, 249870, 250949, 250338 }, low = { 20747, 250066, 18284, 13444, 12662, 20520 } },
-	shadow = { best = { 13512, 9264, 13454, 250337, 20750, 13935, 250937 }, low = CASTER_LOW },
-	ele = { best = { 13512, 250343, 13454, 250337, 20750, 13935, 250937 }, low = { 250341, 13931, 13444, 12662, 20520 } },
-	enh = { best = { 250351, 13452, 13512, 18262, 12451, 20452, 250943 }, low = { 250350, 12643, 12404, 13934, 13928, 13444, 20520 } },
-	restosha = { best = { 13511, 250333, 250341, 250337, 249870, 20747, 250949 }, low = { 250338, 250066, 250067, 13444, 12662, 20520 } },
-	arcane = { best = { 13512, 13454, 250337, 20750, 277502, 13935, 250937 }, low = { 250341, 277494, 13931, 250066, 13444, 12662 } },
-	fire = { best = { 13512, 13454, 250337, 20750, 277500, 13935, 250937 }, low = { 6373, 277502, 13931, 250066, 13444, 12662 } },
-	frost = { best = { 13512, 13454, 20750, 277501, 13935, 250937 }, low = { 17708, 277502, 250341, 13931, 13444, 12662 } },
-	aff = { best = { 13512, 9264, 13454, 250337, 20750, 13935, 250937 }, low = CASTER_LOW },
-	demo = { best = { 13512, 13454, 9264, 250337, 20750, 13935, 250937 }, low = { 6373, 13931, 250066, 13444, 12662 } },
-	destro = { best = { 13512, 13454, 250337, 20750, 13935, 250937 }, low = { 6373, 13931, 250066, 13444, 12662 } },
-	balance = { best = { 13512, 13454, 250337, 250343, 250341, 20750, 13935, 250937 }, low = CASTER_LOW },
-	cat = { best = { 13510, 274274, 13452, 12460, 12451, 250072, 13442, 7676 }, low = { 250351, 250328, 12820, 13932, 18045, 12643, 250943 } },
-	bear = { best = { 13510, 274274, 13452, 12451, 250072 }, low = { 250351, 12820, 13932, 12643, 13444 } },
-	restodru = { best = { 13511, 250333, 250338, 249870, 20747, 250949 }, low = { 250341, 250337, 250066, 250067, 13444, 12662, 18253 } },
+-- per spec: its families, in the order they show. "stone" becomes the stone or the weight of the weapons in hand.
+local HEAL_NEEDS = { "flask_mana", "elixir_heal", "elixir_mp5", "elixir_int", "elixir_spi", "drink_heal", "food_int", "oil_mana", "scroll_int", "scroll_spi", "potion_mender", "potion_mana", "rune_mana", "potion_health" }
+local function Caster(...)
+	local out = { "flask_spell", ... }
+	for _, k in ipairs({ "elixir_spell", "elixir_int", "food_spell", "oil_spell", "scroll_int", "potion_spell", "potion_mana", "rune_mana", "potion_health" }) do out[#out + 1] = k end
+	return out
+end
+local WARRIOR_NEEDS = { "flask_dps", "elixir_str", "elixir_agi", "elixir_health", "buff_ap", "buff_str", "food_str", "stone", "scroll_str", "scroll_agi", "potion_ap", "potion_rage", "potion_health" }
+local HUNTER_NEEDS = { "flask_dps", "elixir_agi", "food_agi", "scroll_agi", "potion_ap", "potion_mana", "rune_mana", "potion_health" }
+local ROGUE_NEEDS = { "flask_dps", "elixir_agi", "elixir_str", "food_agi", "poison", "stone", "scroll_agi", "potion_ap", "energy", "potion_health" }
+D.CONS_NEEDS = {
+	arms = WARRIOR_NEEDS, fury = WARRIOR_NEEDS,
+	protwar = { "flask_tank", "elixir_def", "elixir_health", "elixir_str", "elixir_regen", "food_sta", "drink_sta", "stone", "scroll_armor", "scroll_sta", "potion_armor", "potion_free", "potion_health" },
+	holypal = HEAL_NEEDS,
+	protpal = { "flask_protpal", "elixir_spell", "elixir_def", "elixir_health", "elixir_arthas", "food_spell", "drink_sta", "chili", "oil_spell", "scroll_armor", "scroll_sta", "potion_armor", "potion_free", "potion_mana", "rune_mana", "potion_health" },
+	ret = { "flask_ret", "elixir_str", "elixir_agi", "elixir_spell", "buff_ap", "food_str", "chili", "oil_spell", "stone", "scroll_str", "potion_ap", "potion_spell", "potion_mana", "rune_mana", "potion_health" },
+	shockadin = { "flask_spell", "elixir_spell", "elixir_holy", "elixir_int", "food_spell", "oil_spell", "scroll_int", "potion_spell", "potion_mana", "rune_mana", "potion_health" },
+	bm = HUNTER_NEEDS, mm = HUNTER_NEEDS,
+	sv = { "flask_dps", "elixir_agi", "buff_ap", "food_agi", "stone", "scroll_agi", "potion_ap", "potion_mana", "rune_mana", "potion_health" },
+	assa = ROGUE_NEEDS, combat = ROGUE_NEEDS, sub = ROGUE_NEEDS,
+	disc = HEAL_NEEDS,
+	holypri = { "flask_mana", "elixir_heal", "elixir_mp5", "elixir_spi", "elixir_int", "drink_heal", "food_int", "drink_spi", "oil_mana", "scroll_spi", "scroll_int", "potion_mender", "potion_mana", "rune_mana", "potion_health" },
+	shadow = Caster("elixir_shadow"), ele = Caster("elixir_nature", "elixir_mp5"),
+	enh = { "flask_spell", "elixir_str", "elixir_agi", "buff_str", "food_str", "stone", "scroll_str", "scroll_agi", "potion_ap", "potion_mana", "rune_mana", "potion_health" },
+	restosha = HEAL_NEEDS,
+	arcane = Caster("elixir_mp5", "staff_arcane"), fire = Caster("elixir_fire", "staff_fire"), frost = Caster("elixir_frost", "elixir_mp5", "staff_frost"),
+	aff = Caster("elixir_shadow"), demo = Caster("elixir_shadow", "elixir_fire"), destro = Caster("elixir_fire"),
+	balance = Caster("elixir_nature", "elixir_mp5"),
+	cat = { "flask_feral", "elixir_agi", "elixir_str", "buff_ap", "buff_str", "food_agi", "stone", "scroll_agi", "scroll_str", "potion_ap", "potion_rage", "energy", "potion_health" },
+	bear = { "flask_feral", "elixir_agi", "elixir_str", "elixir_def", "elixir_health", "buff_ap", "buff_str", "food_agi", "stone", "scroll_agi", "scroll_armor", "potion_mana", "potion_health" },
+	restodru = { "flask_mana", "elixir_heal", "elixir_spi", "elixir_mp5", "elixir_int", "drink_heal", "food_int", "oil_mana", "scroll_spi", "scroll_int", "potion_mender", "potion_mana", "potion_both", "rune_mana", "potion_health" },
 }
+Known("flask_ret", { { 13512, 2 }, { 274275, 1 } })
+Known("flask_feral", { { 274274, 2 }, { 13510, 1 } })
+
 D.CONS_NOTE = P("Só um frasco; elixires: um por atributo; comida: só um 'Bem alimentado' (o Chili soma). Poções dividem uma recarga de 2 min; runas e pedras de vida têm outra. Bônus de mundo não valem dentro das raides.",
 	"One flask; elixirs: one per stat; food: one Well Fed (Dragonbreath Chili stacks). Potions share a 2 min cooldown; runes and healthstones have another. World buffs don't work inside the raids.")
 
