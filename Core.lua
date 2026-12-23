@@ -127,9 +127,10 @@ end
 -- "Equip:" lines in English and Portuguese. Percent stats look for a %; the rest take the first number.
 -- ("Use:" lines are left out: a trinket's 20 s effect isn't a stat)
 local EQUIP_PREFIX = { "^equip" }
+-- (crit before hit: "critical hit chance", "chance de acerto crítico")
 local PERCENT_WORDS = {
-	{ "hit", { "chance to hit", "hit chance", "chance de acert", "acerto" } },
 	{ "crit", { "critical", "crítico", "critico" } },
+	{ "hit", { "chance to hit", "hit chance", "chance de acert", "probabilidade de acert", "taxa de acert" } },
 	{ "dodge", { "dodge", "esquiv" } },
 	{ "parry", { "parry", "apar" } },
 	{ "block", { "chance to block", "block chance", "chance de bloque" } },
@@ -138,7 +139,7 @@ local PERCENT_WORDS = {
 }
 local FLAT_WORDS = {
 	{ "heal", { "healing done by spells", "healing spells", "cura realizada", "cura feita", "de cura" }, { "damage", "dano" } },
-	{ "sp", { "damage and healing", "dano e cura", "dano e a cura", "spell damage", "dano mágico", "dano de feitiços" } },
+	{ "sp", { "damage and healing", "dano e cura", "dano e a cura", "dano causado e a cura", "spell damage", "dano mágico", "dano de feitiços" } },
 	{ "shadow", { "shadow spells", "shadow damage", "dano de sombra", "feitiços de sombra" } },
 	{ "fire", { "fire spells", "fire damage", "dano de fogo", "feitiços de fogo" } },
 	{ "frost", { "frost spells", "frost damage", "dano de gelo", "feitiços de gelo" } },
@@ -156,6 +157,15 @@ local function Has(s, words)
 	for _, w in ipairs(words) do if s:find(w, 1, true) then return true end end
 	return false
 end
+-- lines with a stat's words that aren't the wearer's stat: what is done to the wearer (seen in game: a cloak's "reduces
+-- by 5% the chance of Charm effects to hit you" counted as 5% hit), the pet's, crit damage, and what only works
+-- against some enemies
+local NOT_MINE = { "hit you", "strike you", "strikes you", "hits you", "against you", "on you", "attacker", "struck", "be hit", "be crit",
+	"em você", "contra você", "atacante", "atingir você", "ser atingid", "for atingid", "ser alvo de acerto",
+	"# pet", "pet's", "ajudante", "mascote", "critical strike damage", "critical damage", "dano crítico",
+	"when fighting", "against undead", "against demons", "ao lutar", "ao enfrentar", "contra mortos", "contra demônios" }
+local LESS = { "redu", "decreas", "diminui" } -- "reduces", "reduz"
+local AVOIDED = { "dodge", "parr", "esquiv", "apar" }
 
 local function ParseLine(s, out)
 	s = s:lower()
@@ -169,9 +179,19 @@ local function ParseLine(s, out)
 		if dps then out.dps = math.max(out.dps or 0, tonumber((dps:gsub(",", "."))) or 0) end
 		return
 	end
+	if Has(s:gsub("your", "#"), NOT_MINE) then return end -- ("on you" isn't "on your")
 	local pct = s:match("([%d]+[%.,]?%d*)%s*%%")
 	if pct then
 		pct = tonumber((pct:gsub(",", ".")))
+		local white = s:sub(1, 1) == "+"
+		-- "2% chance to..." is an effect that may happen, not a stat
+		if not white and (s:find("%%%s*chance") or s:find("%%%s*de chance") or s:find("%%%s*de probabilidade")) then return end
+		-- a reduction: of the attacks dodged or parried, it is expertise; of anything else, not one of these stats
+		if Has(s, LESS) then
+			if Has(s, AVOIDED) then out.exp = math.max(out.exp or 0, pct) end
+			return
+		end
+		if white and s:find("acerto", 1, true) and not s:find("crític", 1, true) then out.hit = math.max(out.hit or 0, pct) return end
 		for _, m in ipairs(PERCENT_WORDS) do
 			if Has(s, m[2]) then out[m[1]] = math.max(out[m[1]] or 0, pct) return end
 		end

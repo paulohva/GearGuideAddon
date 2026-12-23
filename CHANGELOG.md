@@ -2,6 +2,12 @@
 
 All notable changes to Well Geared (called GearGuide before 1.3.0) are listed here.
 
+## 1.4.4
+
+- Item stats: a few texts were read as a stat they aren't, which put wrong items in the suggestions. "Reduces the chance of
+  Charm effects to hit you" (Grovekeeper's Drape, Maraudon) counted as 5% hit, "reduces chance to be dodged or parried"
+  as dodge instead of expertise, and the pet's crit as yours.
+
 ## 1.4.3
 
 - Consumables: the ones that take each other's place are now grouped, one at a time: the elixir and scroll of the same
