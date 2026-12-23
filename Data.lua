@@ -662,15 +662,15 @@ D.CONS = {
 	[250338] = { "elixir", P("25 Espírito, 2% crítico, 1 h", "25 Spirit, 2% crit, 1 hr") },
 	[250333] = { "elixir", P("40 cura, 1 h", "40 healing, 1 hr") },
 	[250341] = { "elixir", P("20 mana a cada 5 s, 1 h", "20 mana every 5 s, 1 hr") },
-	[250329] = { "elixir", P("400 vida e 500 armadura, 1 h", "400 health and 500 armor, 1 hr") },
+	[250329] = { "elixir", P("400 vida e 500 armadura, 1 h (tira os elixires de vida e de armadura)", "400 health and 500 armor, 1 hr (replaces the health and armor elixirs)") },
 	[250335] = { "elixir", P("400 de vida máxima, 1 h", "400 max health, 1 hr") },
 	[13445] = { "elixir", P("450 armadura, 1 h", "450 armor, 1 hr") },
 	[13453] = { "elixir", P("18 Força e 18 Vigor, 1 h", "18 Strength and 18 Stamina, 1 hr") },
 	[20004] = { "elixir", P("20 vida a cada 5 s, 1 h", "20 health every 5 s, 1 hr") },
 	[9088] = { "elixir", P("10 resist. a Sombra; doença em quem bate", "10 Shadow resistance; disease on attackers") },
 	[8410] = { "other", P("25 Força ou Agilidade, 1 h (Barreira do Inferno)", "25 Strength or Agility, 1 hr (Blasted Lands)") },
-	[12820] = { "other", P("35 poder de ataque corpo a corpo, 20 min", "35 melee attack power, 20 min") },
-	[246948] = { "other", P("35 poder de ataque corpo a corpo, 20 min", "35 melee attack power, 20 min") },
+	[12820] = { "other", P("35 poder de ataque corpo a corpo, 30 min", "35 melee attack power, 30 min") },
+	[246948] = { "other", P("35 poder de ataque corpo a corpo, 30 min", "35 melee attack power, 30 min") },
 	[12451] = { "other", P("30 Força, 30 min (Hibérnia, não se vende)", "30 Strength, 30 min (Winterspring, can't be sold)") },
 	[12460] = { "other", P("40 poder de ataque, 10 min (Hibérnia)", "40 attack power, 10 min (Winterspring)") },
 	[250071] = { "food", P("20 Força", "20 Strength") },
@@ -777,7 +777,8 @@ Known("elixir_arthas", { { 9088, 1 } })
 D.CONS[6373][3], D.CONS[17708][3], D.CONS[9264][3], D.CONS[250343][3] = 18, 28, 40, 55
 
 Known("buff_ap", { { 12460, 40 }, { 246948, 35 }, { 12820, 35 } })
-Known("buff_str", { { 12451, 30 }, { 8410, 25 } })
+Known("buff_str", { { 12451, 30 } })
+Known("buff_blasted", { { 8410, 25 } })
 
 -- food: Forever has one per stat every ten levels (1, 5, 15, 25, 35, 45), and it gives a little more experience
 local FOOD_PT, FOOD_EN = ", comida, 15 min", ", food, 15 min"
@@ -849,6 +850,7 @@ D.CONS_FAMILY_NAME = {
 	elixir_int = P("Elixir de Intelecto", "Intellect elixir"), elixir_spi = P("Elixir de Espírito", "Spirit elixir"),
 	elixir_heal = P("Elixir de cura", "Healing elixir"), elixir_mp5 = P("Elixir de mana", "Mana elixir"), elixir_arthas = P("Elixir de resistência", "Resistance elixir"),
 	buff_ap = P("Bônus de poder de ataque", "Attack power buff"), buff_str = P("Bônus de Força", "Strength buff"),
+	buff_blasted = P("Bônus da Barreira do Inferno", "Blasted Lands buff"),
 	food = P("Comida", "Food"), drink = P("Bebida", "Drink"), chili = P("Comida extra", "Extra food"),
 	stone_blade = P("Pedra de afiar", "Sharpening stone"), stone_blunt = P("Contrapeso", "Weightstone"), oil = P("Óleo da arma", "Weapon oil"), poison = P("Venenos", "Poisons"),
 	scroll_str = P("Pergaminho de Força", "Strength scroll"), scroll_agi = P("Pergaminho de Agilidade", "Agility scroll"), scroll_sta = P("Pergaminho de Vigor", "Stamina scroll"),
@@ -867,7 +869,7 @@ local function Caster(...)
 	for _, k in ipairs({ "elixir_spell", "elixir_int", "food_spell", "oil_spell", "scroll_int", "potion_spell", "potion_mana", "rune_mana", "potion_health" }) do out[#out + 1] = k end
 	return out
 end
-local WARRIOR_NEEDS = { "flask_dps", "elixir_str", "elixir_agi", "elixir_health", "buff_ap", "buff_str", "food_str", "stone", "scroll_str", "scroll_agi", "potion_ap", "potion_rage", "potion_health" }
+local WARRIOR_NEEDS = { "flask_dps", "elixir_str", "elixir_agi", "elixir_health", "buff_ap", "buff_str", "buff_blasted", "food_str", "stone", "scroll_str", "scroll_agi", "potion_ap", "potion_rage", "potion_health" }
 local HUNTER_NEEDS = { "flask_dps", "elixir_agi", "food_agi", "scroll_agi", "potion_ap", "potion_mana", "rune_mana", "potion_health" }
 local ROGUE_NEEDS = { "flask_dps", "elixir_agi", "elixir_str", "food_agi", "poison", "stone", "scroll_agi", "potion_ap", "energy", "potion_health" }
 D.CONS_NEEDS = {
@@ -883,20 +885,41 @@ D.CONS_NEEDS = {
 	disc = HEAL_NEEDS,
 	holypri = { "flask_mana", "elixir_heal", "elixir_mp5", "elixir_spi", "elixir_int", "drink_heal", "food_int", "drink_spi", "oil_mana", "scroll_spi", "scroll_int", "potion_mender", "potion_mana", "rune_mana", "potion_health" },
 	shadow = Caster("elixir_shadow"), ele = Caster("elixir_nature", "elixir_mp5"),
-	enh = { "flask_spell", "elixir_str", "elixir_agi", "buff_str", "food_str", "stone", "scroll_str", "scroll_agi", "potion_ap", "potion_mana", "rune_mana", "potion_health" },
+	enh = { "flask_spell", "elixir_str", "elixir_agi", "buff_str", "buff_blasted", "food_str", "stone", "scroll_str", "scroll_agi", "potion_ap", "potion_mana", "rune_mana", "potion_health" },
 	restosha = HEAL_NEEDS,
 	arcane = Caster("elixir_mp5", "staff_arcane"), fire = Caster("elixir_fire", "staff_fire"), frost = Caster("elixir_frost", "elixir_mp5", "staff_frost"),
 	aff = Caster("elixir_shadow"), demo = Caster("elixir_shadow", "elixir_fire"), destro = Caster("elixir_fire"),
 	balance = Caster("elixir_nature", "elixir_mp5"),
-	cat = { "flask_feral", "elixir_agi", "elixir_str", "buff_ap", "buff_str", "food_agi", "stone", "scroll_agi", "scroll_str", "potion_ap", "potion_rage", "energy", "potion_health" },
-	bear = { "flask_feral", "elixir_agi", "elixir_str", "elixir_def", "elixir_health", "buff_ap", "buff_str", "food_agi", "stone", "scroll_agi", "scroll_armor", "potion_mana", "potion_health" },
+	cat = { "flask_feral", "elixir_agi", "elixir_str", "buff_ap", "buff_str", "buff_blasted", "food_agi", "stone", "scroll_agi", "scroll_str", "potion_ap", "potion_rage", "energy", "potion_health" },
+	bear = { "flask_feral", "elixir_agi", "elixir_str", "elixir_def", "elixir_health", "buff_ap", "buff_str", "buff_blasted", "food_agi", "stone", "scroll_agi", "scroll_armor", "potion_mana", "potion_health" },
 	restodru = { "flask_mana", "elixir_heal", "elixir_spi", "elixir_mp5", "elixir_int", "drink_heal", "food_int", "oil_mana", "scroll_spi", "scroll_int", "potion_mender", "potion_mana", "potion_both", "rune_mana", "potion_health" },
 }
 Known("flask_ret", { { 13512, 2 }, { 274275, 1 } })
 Known("flask_feral", { { 274274, 2 }, { 13510, 1 } })
 
-D.CONS_NOTE = P("Só um frasco; elixires: um por atributo; comida: só um 'Bem alimentado' (o Chili soma). Poções dividem uma recarga de 2 min; runas e pedras de vida têm outra. Bônus de mundo não valem dentro das raides.",
-	"One flask; elixirs: one per stat; food: one Well Fed (Dragonbreath Chili stacks). Potions share a 2 min cooldown; runes and healthstones have another. World buffs don't work inside the raids.")
+-- the kinds that take each other's place (asked in game): one at a time, shown together. The rest adds up.
+-- Checked on 2026-12-23: elixirs, Juju and scrolls are one per stat, with no battle or guardian elixirs; a single
+-- school's damage adds to spell damage; the staff scroll adds to the oil. cooldown: they don't replace each other,
+-- but share a cooldown. A kind alone in its group shows with the rest.
+D.CONS_GROUP = {
+	{ key = "str", name = P("Só um por vez: Força", "One at a time: Strength"), kinds = { elixir_str = true, buff_str = true, scroll_str = true } },
+	{ key = "agi", name = P("Só um por vez: Agilidade", "One at a time: Agility"), kinds = { elixir_agi = true, scroll_agi = true } },
+	{ key = "int", name = P("Só um por vez: Intelecto", "One at a time: Intellect"), note = P("não somam com Intelecto Arcano", "they don't add to Arcane Intellect"),
+		kinds = { elixir_int = true, scroll_int = true } },
+	{ key = "spi", name = P("Só um por vez: Espírito", "One at a time: Spirit"), note = P("não somam com Espírito Divino", "they don't add to Divine Spirit"),
+		kinds = { elixir_spi = true, scroll_spi = true } },
+	{ key = "armor", name = P("Só um por vez: armadura", "One at a time: armor"), kinds = { elixir_def = true, scroll_armor = true } },
+	{ key = "food", name = P("Só um por vez: 'Bem alimentado'", "One at a time: Well Fed"),
+		kinds = { food_str = true, food_agi = true, food_sta = true, food_int = true, food_spell = true, drink_heal = true } },
+	-- needs: the group only counts with one of these in it (two stones are for two different weapons)
+	{ key = "weapon", name = P("Só um por vez na mesma arma: óleo ou pedra", "One at a time on a weapon: oil or stone"), needs = { "oil_spell", "oil_mana" },
+		kinds = { oil_spell = true, oil_mana = true, stone_blade = true, stone_blunt = true } },
+	{ key = "potion", cooldown = true, name = P("Poções: uma a cada 2 min", "Potions: one every 2 min"), note = P("dividem a recarga; runas e pedras de vida têm outra", "shared cooldown; runes and healthstones have another"),
+		kinds = { potion_ap = true, potion_spell = true, potion_mender = true, potion_health = true, potion_mana = true, potion_rage = true, potion_armor = true, potion_free = true, potion_both = true } },
+}
+
+D.CONS_NOTE = P("O que está em 'Só um por vez' não soma: vale o mais forte. O resto soma. O 2% de crítico dos elixires conta uma vez só, e um bônus de classe do mesmo atributo não soma com elixir nem pergaminho. Bônus de mundo não valem dentro das raides.",
+	"What is under 'One at a time' doesn't add up: the strongest counts. The rest does. The elixirs' 2% crit counts only once, and a class buff of the same stat doesn't add to an elixir or scroll. World buffs don't work inside the raids.")
 
 ----------------------------------------------------------------------------------------------------
 -- where to look while levelling. Shown by level. set: the

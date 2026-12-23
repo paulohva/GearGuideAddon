@@ -1016,6 +1016,43 @@ function ns.Consumables(p)
 	return rows, later, waiting, total
 end
 
+-- the rows of ns.Consumables, split: stack = the ones that add up with everything, groups = { { def, rows, have } } the ones
+-- that don't add up with each other (have: one of them is enough) or share a cooldown; then how many the character
+-- has, of how many it can use at once
+function ns.ConsGroups(rows)
+	local stack, groups, have, total = {}, {}, 0, 0
+	local of = {}
+	for _, def in ipairs(D.CONS_GROUP) do
+		local list, needed = {}, def.needs == nil
+		for _, row in ipairs(rows) do
+			if def.kinds[row.key] then
+				list[#list + 1] = row
+				for _, k in ipairs(def.needs or {}) do if k == row.key then needed = true end end
+			end
+		end
+		if needed and #list > 1 then
+			local g = { def = def, rows = list, have = false }
+			for _, row in ipairs(list) do
+				of[row] = g
+				if #row.have > 0 then g.have = true end
+			end
+			groups[#groups + 1] = g
+			if not def.cooldown then
+				total = total + 1
+				if g.have then have = have + 1 end
+			end
+		end
+	end
+	for _, row in ipairs(rows) do
+		if not of[row] then stack[#stack + 1] = row end
+		if not of[row] or of[row].def.cooldown then
+			total = total + 1
+			if #row.have > 0 then have = have + 1 end
+		end
+	end
+	return stack, groups, have, total
+end
+
 function ns.ConsFamilyName(key)
 	return D.CONS_FAMILY_NAME[key] or D.CONS_FAMILY_NAME[key:match("^%a+")] or key
 end
