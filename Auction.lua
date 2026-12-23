@@ -2,8 +2,7 @@
 -- and that beats what is worn. Auctionator keeps one entry per item ("12345") and per random suffix
 -- ("gr:12345:4", 4 = "of the Owl", the bonus id in Auctionator.Utilities.SuffixBonusIDs), with the cheapest price
 -- of its last scan. The list is built a few items per frame (there are thousands), kept until the gear, level,
--- spec or Auctionator's data change (it tells when a scan or search ends), or until ns.AuctionReload (the button on
--- the Equipamentos tab), and the window redraws when it is ready.
+-- spec or Auctionator's data change (it tells when a scan or search ends), and the window redraws when it is ready.
 --   ns.AuctionUpgrades(p, skip, listsReady) list, state, progress
 --     list: { link, id, key, slot, delta, pct, diff, price, age, minLevel }
 --     state: nil (no Auctionator) | "lists" (waiting for the lists above to load) | "building" | "ready"
@@ -204,18 +203,16 @@ local function Build(p, d, sig)
 	C_Timer.After(0, Step)
 end
 
--- searches again with Auctionator's data of now (a search under way goes on instead)
-function ns.AuctionReload()
-	if not DB() or state.building then return end
-	dataVersion = dataVersion + 1
-	if ns.Refresh then ns.Refresh() end
-end
-
 -- Auctionator says when a scan or a search on the auction house changed its prices; a page of results after the
 -- other counts once, 2 seconds after the last
 local updates = 0
 local function PricesChanged()
 	updates = updates + 1
+	local db = ns.DB()
+	if db then
+		db.ahUpdated = db.ahUpdated or {}
+		db.ahUpdated[(GetRealmName and GetRealmName()) or "?"] = time()
+	end
 	local mine = updates
 	C_Timer.After(2, function()
 		if mine ~= updates then return end
@@ -228,8 +225,11 @@ ns.OnReady(function()
 	if v1 and v1.RegisterForDBUpdate then pcall(v1.RegisterForDBUpdate, "Well Geared", PricesChanged) end
 end)
 
--- is there Auctionator data to search?
-function ns.HasAuctionData() return DB() ~= nil end
+-- when Auctionator's prices last changed on this realm (nil: not since the addon keeps it)
+function ns.AuctionUpdated()
+	local db = ns.DB()
+	return db and db.ahUpdated and db.ahUpdated[(GetRealmName and GetRealmName()) or "?"] or nil
+end
 
 -- one line for /wellgeared porque: what the auction house search did with the item
 function ns.AuctionWhy(id)

@@ -825,6 +825,34 @@ function ns.Enchants(p)
 	return out
 end
 
+-- how many of the items the Enchants tab is made of the game hasn't sent yet, and how many there are: what is worn,
+-- the kits and the reagents of every suggestion (names, and the prices the low-cost one is picked by)
+function ns.EnchantsWaiting(list)
+	local seen, waiting, total = {}, 0, 0
+	local function Need(item)
+		if not item or seen[item] then return end
+		seen[item] = true
+		total = total + 1
+		if not ns.Info(item) then
+			waiting = waiting + 1
+			if type(item) == "number" then ns.Request(item) end
+		end
+	end
+	local function Enchant(id)
+		local def = id and D.ENCH[id]
+		if not def then return end
+		if def.item then Need(id) end
+		local r = (def.spell and D.ENCH_CRAFT and D.ENCH_CRAFT[id]) or (def.item and D.CRAFT and D.CRAFT[id])
+		for _, m in ipairs(r and r.mats or {}) do Need(m[1]) end
+	end
+	for _, e in ipairs(list) do
+		Need(e.link)
+		Enchant(e.best)
+		for _, id in ipairs(e.lows) do Enchant(id) end
+	end
+	return waiting, total
+end
+
 -- enchants the character can put on what it wears with what it already has, one per slot, the best first: a kit or
 -- ready scroll (use = "item" | "scroll", item = its id) or all the reagents of an enchanting spell (use = "mats";
 -- known = the character makes it itself). inBank = something of it is in the bank. What one slot takes isn't

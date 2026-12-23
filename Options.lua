@@ -42,37 +42,19 @@ local function LanguageDropdown()
 			"Well Geared's language. The window changes at once; this panel, after a /reload. Also: /wellgeared language pt, en or auto."))
 end
 
--- the levels of the suggested items while levelling
-local function AboveSlider()
+-- the levels of the suggested items while levelling: two sliders alike (asked in game)
+local function LevelSlider(key, name, tooltip, default, low, high, get, set, label)
 	if not (Settings.CreateSlider and Settings.CreateSliderOptions) then return end
-	local setting = Settings.RegisterProxySetting(category, "WellGeared_above", VarType("number"),
-		T("Itens até quantos níveis acima", "Items up to how many levels above"), ns.ABOVE_DEFAULT,
-		ns.LevelsAbove, function(value) ns.SetLevels(value, nil) end)
-	local options = Settings.CreateSliderOptions(0, 10, 1)
+	local setting = Settings.RegisterProxySetting(category, "WellGeared_" .. key, VarType("number"), name, default, get, set)
+	local options = Settings.CreateSliderOptions(low, high, 1)
 	if MinimalSliderWithSteppersMixin and MinimalSliderWithSteppersMixin.Label then
-		options:SetLabelFormatter(MinimalSliderWithSteppersMixin.Label.Right, function(v) return string.format("%d", v) end)
+		options:SetLabelFormatter(MinimalSliderWithSteppersMixin.Label.Right, label)
 	end
-	Settings.CreateSlider(category, setting, options,
-		T("Subindo de nível, até quantos níveis acima do seu a aba Equipamentos sugere itens. Com 0, só o que você já pode usar. O leilão mostra sempre só o que você já pode usar.",
-			"While levelling, how many levels above yours the Gear tab suggests items for. With 0, only what you can already use. The auction house part always shows only what you can already use."))
+	Settings.CreateSlider(category, setting, options, tooltip)
 end
 
-local function BelowDropdown()
-	local create = Settings.CreateDropdown or Settings.CreateDropDown
-	if not (create and Settings.CreateControlTextContainer) then return end
-	local setting = Settings.RegisterProxySetting(category, "WellGeared_below", VarType("number"),
-		T("Itens até quantos níveis abaixo", "Items down to how many levels below"), 0,
-		ns.LevelsBelow, function(value) ns.SetLevels(nil, value) end)
-	local function Options()
-		local container = Settings.CreateControlTextContainer()
-		container:Add(0, T("Sem limite", "No limit"))
-		for _, n in ipairs({ 5, 10, 15, 20 }) do container:Add(n, string.format(T("%d níveis", "%d levels"), n)) end
-		return container:GetData()
-	end
-	create(category, setting, Options,
-		T("Subindo de nível, esconde da aba Equipamentos (e do leilão) os itens de nível muito abaixo do seu, mesmo os que ganham do equipado. No nível 60 não muda nada.",
-			"While levelling, hides from the Gear tab (and its auction house part) the items far below your level, even the ones that beat what you wear. At level 60 it changes nothing."))
-end
+-- the last position of the second slider is no limit (saved as 0)
+local NO_LIMIT = 21
 
 local function Build()
 	if not (Settings and Settings.RegisterVerticalLayoutCategory and Settings.RegisterAddOnCategory) then return end
@@ -94,8 +76,18 @@ local function Build()
 		T("Clique abre o Início, botão direito abre os Equipamentos. Também: /wellgeared minimap.",
 			"Click opens Home, right-click opens Gear. Also: /wellgeared minimap."), true,
 		function() return not s.minimapHidden end, function(value) ns.SetMinimapShown(value and true or false) end)
-	Try(AboveSlider)
-	Try(BelowDropdown)
+	Try(LevelSlider, "above", T("Itens até quantos níveis acima", "Items up to how many levels above"),
+		T("Subindo de nível, até quantos níveis acima do seu a aba Equipamentos sugere itens. Com 0, só o que você já pode usar. O leilão mostra sempre só o que você já pode usar.",
+			"While levelling, how many levels above yours the Gear tab suggests items for. With 0, only what you can already use. The auction house part always shows only what you can already use."),
+		ns.ABOVE_DEFAULT, 0, 10, ns.LevelsAbove, function(value) ns.SetLevels(value, nil) end,
+		function(v) return string.format("%d", v) end)
+	Try(LevelSlider, "below", T("Itens até quantos níveis abaixo", "Items down to how many levels below"),
+		T("Subindo de nível, esconde da aba Equipamentos (e do leilão) os itens de nível muito abaixo do seu, mesmo os que ganham do equipado. No fim do controle, sem limite. No nível 60 não muda nada.",
+			"While levelling, hides from the Gear tab (and its auction house part) the items far below your level, even the ones that beat what you wear. At the end of the slider, no limit. At level 60 it changes nothing."),
+		NO_LIMIT, 1, NO_LIMIT,
+		function() local n = ns.LevelsBelow() return n > 0 and n or NO_LIMIT end,
+		function(value) ns.SetLevels(nil, value < NO_LIMIT and value or 0) end,
+		function(v) return v < NO_LIMIT and string.format("%d", v) or T("sem limite", "no limit") end)
 	Try(Checkbox, "pvp", T("Itens de JxJ nas sugestões", "PvP items in the suggestions"),
 		T("Itens de reputação de campos de batalha e de patentes de honra na aba Equipamentos. É a mesma caixa da janela.",
 			"Battleground reputation and honor rank items in the Gear tab. It's the same box as in the window."), true,

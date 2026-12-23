@@ -155,7 +155,6 @@ local function Section(title, note)
 		h = h + r.sub:GetStringHeight() + 4
 	end
 	Place(r, h)
-	return r
 end
 
 -- a smaller title inside a section (a dungeon's name)
@@ -330,7 +329,9 @@ local GROUPS = {
 		return T("Masmorras", "Dungeons")
 	end },
 	{ kinds = { vendor = true, rep = true, quest = true, craft = true }, color = COLOR.easy, title = function() return T("Vendedor, reputação, missão, profissão", "Vendor, reputation, quest, profession") end },
-	{ kinds = { world = true }, main = "world", color = COLOR.mid, title = function() return T("Leilão e drops do mundo", "Auction house and world drops") end },
+	{ kinds = { world = true }, main = "world", color = COLOR.mid, title = function()
+		return ns.HasPrices() and T("Leilão e drops do mundo", "Auction house and world drops") or T("Drops do mundo", "World drops")
+	end },
 	{ kinds = { raid = true }, main = "raid", raid = true, color = COLOR.hard, title = function() return T("Raides (Barrow Deeps, Hyjal Summit, Onyxia)", "Raids (Barrow Deeps, Hyjal Summit, Onyxia)") end },
 }
 local PER_SLOT = 2
@@ -386,42 +387,26 @@ local function SeenPrice(price, age)
 	return "|cffffd100" .. T("leilão ", "auction ") .. ns.Money(price) .. "|r" .. SeenText(age)
 end
 
--- searches the auction house again, on the right of the section's title (in the window's corner it was in the way)
-local reload
-local function ReloadButton(section)
-	if not reload then
-		reload = CreateFrame("Button", nil, content, "UIPanelButtonTemplate")
-		reload:SetSize(90, 20)
-		reload:SetScript("OnClick", function() ns.AuctionReload() end)
-		reload:SetScript("OnEnter", function(self)
-			GameTooltip:SetOwner(self, "ANCHOR_LEFT")
-			GameTooltip:SetText(T("Procura de novo itens melhores à venda, com os preços que o Auctionator tem agora. Depois de uma varredura isso acontece sozinho.",
-				"Searches again for better items for sale, with the prices Auctionator has now. After a scan this happens by itself."), 1, 1, 1, 1, true)
-			GameTooltip:Show()
-		end)
-		reload:SetScript("OnLeave", function() GameTooltip:Hide() end)
-		ns.reloadButton = reload
-	end
-	reload:SetText(T("Atualizar", "Update"))
-	reload:ClearAllPoints()
-	reload:SetPoint("TOPRIGHT", section, "TOPRIGHT", -4, -7)
-	reload:SetFrameLevel(section:GetFrameLevel() + 5)
-	reload:Show()
+-- "Últimos preços: hoje às 14:32.": the list follows every scan by itself, this shows that it did
+local function UpdatedText()
+	local at = ns.AuctionUpdated()
+	if not at then return "" end
+	local today = date("%Y%m%d", at) == date("%Y%m%d")
+	local day = today and T("hoje", "today") or date(T("%d/%m", "%b %d"), at)
+	return "\n|cffffd100" .. string.format(T("Últimos preços: %s às %s.", "Latest prices: %s at %s."), day, date("%H:%M", at)) .. "|r"
 end
 
 -- the auction house section: the best item per slot that Auctionator saw in the last days, once its search is done
--- (list nil: no Auctionator)
+-- (list nil: no Auctionator, then only a line about it)
 local function AuctionSection(p, list)
 	if not list then
-		Section(T("No leilão", "On the auction house"))
-		Empty(T("Com o Auctionator e uma varredura do leilão, aparecem aqui os itens à venda que melhoram o seu equipamento.",
-			"With Auctionator and an auction house scan, the items for sale that improve your gear show up here."))
+		Empty(T("Se você instalar o Auctionator, aparecem aqui também os itens à venda no leilão.",
+			"If you install Auctionator, items for sale on the auction house show up here too."))
 		return
 	end
-	local section = Section(T("No leilão", "On the auction house"), T(
-		"Itens azuis ou melhores que o Auctionator viu à venda nos últimos 7 dias, que você já pode usar: o melhor de cada espaço, com o menor preço da última varredura. Abra o leilão e faça uma varredura para atualizar.",
-		"Blue or better items Auctionator saw for sale in the last 7 days that you can already use: the best per slot, with the lowest price of its last scan. Open the auction house and scan to update."))
-	ReloadButton(section)
+	Section(T("No leilão", "On the auction house"), T(
+		"Itens azuis ou melhores que o Auctionator viu à venda nos últimos 7 dias, que você já pode usar: o melhor de cada espaço, com o menor preço da última varredura. Depois de cada varredura a lista se refaz sozinha.",
+		"Blue or better items Auctionator saw for sale in the last 7 days that you can already use: the best per slot, with the lowest price of its last scan. After each scan the list is made again by itself.") .. UpdatedText())
 	for _, u in ipairs(list) do
 		local name, _, quality = ns.Info(u.link)
 		if not name then name, _, quality = ns.Info(u.id) end
@@ -640,16 +625,41 @@ local function EnchantLine(label, color, id, buy, applied)
 		.. (mats and mats ~= "" and ("\n|cffa0a0a0" .. mats .. "|r") or "")
 end
 
+-- until the game sends the items a list would show without names and change a moment later (seen in game), so the tab
+-- (key) waits for them, ITEMS_WAIT seconds at most (some never come), once per spec
+local ITEMS_WAIT = 6
+local waitFor, waitSince = {}, {}
+local function ItemsLoading(key, p, waiting, total, title, text)
+	if waiting == 0 then return false end
+	local now = (GetTime and GetTime()) or time()
+	if waitFor[key] ~= p.spec.key then
+		waitFor[key], waitSince[key] = p.spec.key, now
+		C_Timer.After(ITEMS_WAIT + 0.5, function() if ns.Refresh then ns.Refresh() end end)
+	end
+	if now - waitSince[key] >= ITEMS_WAIT then return false end
+	Section(title)
+	Item({
+		icon = "Interface\\Icons\\INV_Misc_PocketWatch_01", color = COLOR.easy, title = text,
+		text = string.format(T("O jogo já mandou %d de %d itens.", "The game has sent %d of %d items."), total - waiting, total),
+	})
+	return true
+end
+
 local function EnchantTab(p)
-	local note = T("Ótimo: o melhor para a especialização. Baixo custo: um menor, de até 2 de ouro; de preferência um que esteja à venda pronto no leilão.",
+	local list = ns.Enchants(p)
+	local waiting, total = ns.EnchantsWaiting(list)
+	if ItemsLoading("enchants", p, waiting, total, T("Carregando encantamentos...", "Loading enchants..."),
+		T("Vendo o que você usa, os materiais e os preços.", "Checking what you wear, the reagents and the prices.")) then return end
+	local note = ns.HasPrices() and T("Ótimo: o melhor para a especialização. Baixo custo: um menor, de até 2 de ouro; de preferência um que esteja à venda pronto no leilão.",
 		"Best: the top pick for the spec. Low cost: a smaller one, up to 2 gold; one for sale ready on the auction house when there is any.")
+		or T("Ótimo: o melhor para a especialização. Baixo custo: um menor, com materiais simples.",
+			"Best: the top pick for the spec. Low cost: a smaller one, with simple reagents.")
 	if D.ENCHANTS_NOTE[p.spec.key] then note = note .. " " .. D.ENCHANTS_NOTE[p.spec.key] end
 	if p.level < 60 then
 		note = note .. " " .. T("A lista pensa no nível 60: subindo de nível, o baixo custo basta, porque o item vai ser trocado logo.",
 			"The list plans for level 60: while levelling, the low-cost one is enough, as the item will be replaced soon.")
 	end
 	Section(string.format(T("Encantamentos para %s", "Enchants for %s"), p.spec.name), note)
-	local list = ns.Enchants(p)
 	if #list == 0 then Empty(T("Ainda não há encantamentos para esta especialização.", "No enchants for this spec yet.")) end
 	for _, e in ipairs(list) do
 		local state = (e.state == "best" and T("|cff40ff40ideal|r", "|cff40ff40ideal|r"))
@@ -667,7 +677,7 @@ local function EnchantTab(p)
 			text = (EnchantLine(T("Ótimo:", "Best:"), "|cff40ff40", e.best) or "")
 				.. "\n" .. (EnchantLine(T("Baixo custo:", "Low cost:"), "|cff66b3ff", e.state == "low" and e.now or e.low, true, e.state == "low")
 					or ("|cff66b3ff" .. T("Baixo custo:", "Low cost:") .. "|r |cff808080"
-						.. (#e.lows > 0 and T("nenhum até 2 de ouro para este item", "none up to 2 gold for this item") or T("nenhum para este espaço", "none for this slot")) .. "|r")),
+						.. (#e.lows > 0 and (ns.HasPrices() and T("nenhum até 2 de ouro para este item", "none up to 2 gold for this item") or T("nenhum que sirva neste item", "none that goes on this item")) or T("nenhum para este espaço", "none for this slot")) .. "|r")),
 		})
 	end
 end
@@ -693,7 +703,8 @@ local function ConsRow(row)
 			Offer(T("Ótimo e baixo custo:", "Best and low cost:"), "|cff40ff40", row.best)
 		else
 			Offer(T("Ótimo:", "Best:"), "|cff40ff40", row.best)
-			if row.low then Offer(T("Baixo custo:", "Low cost:"), "|cff66b3ff", row.low) end
+			-- a weaker one of unknown price isn't called low cost
+			if row.low then Offer(row.low.price and T("Baixo custo:", "Low cost:") or T("Mais simples:", "Simpler:"), "|cff66b3ff", row.low) end
 		end
 		for _, c in ipairs(row.weak) do lines[#lines + 1] = "|cffa0a0a0" .. T("Fraco para o seu nível:", "Weak for your level:") .. "|r " .. Has(c) end
 	end
@@ -779,36 +790,19 @@ local function GuideTab(p)
 	end
 end
 
--- until the game sends the items the list would show without names and change a moment later (seen in game), so the
--- tab waits for them, CONS_WAIT seconds at most (some never come)
-local CONS_WAIT = 6
-local consFor, consSince
-local function ConsLoading(p, waiting, total)
-	if waiting == 0 then return false end
-	local now = (GetTime and GetTime()) or time()
-	if consFor ~= p.spec.key then
-		consFor, consSince = p.spec.key, now
-		C_Timer.After(CONS_WAIT + 0.5, function() if ns.Refresh then ns.Refresh() end end)
-	end
-	if now - consSince >= CONS_WAIT then return false end
-	Section(T("Carregando consumíveis...", "Loading consumables..."))
-	Item({
-		icon = "Interface\\Icons\\INV_Misc_PocketWatch_01", color = COLOR.easy,
-		title = T("Vendo quais servem para o seu nível.", "Checking which ones your level can use."),
-		text = string.format(T("O jogo já mandou %d de %d itens.", "The game has sent %d of %d items."), total - waiting, total),
-	})
-	return true
-end
-
 local function ConsTab(p)
 	local rows, later, waiting, total = ns.Consumables(p)
-	if ConsLoading(p, waiting, total) then return end
+	if ItemsLoading("cons", p, waiting, total, T("Carregando consumíveis...", "Loading consumables..."),
+		T("Vendo quais servem para o seu nível.", "Checking which ones your level can use.")) then return end
 	local ok = 0
 	for _, row in ipairs(rows) do if #row.have > 0 then ok = ok + 1 end end
-	local note = string.format(T("Você tem %d de %d tipos. Baixo custo: até %s cada; comida e bebida, até %s.", "You have %d of %d kinds. Low cost: up to %s each; food and drink, up to %s."),
-		ok, #rows, ns.Money(ns.ConsLimit(p)), ns.Money(ns.ConsLimit(p, "food")))
+	local note = string.format(T("Você tem %d de %d tipos.", "You have %d of %d kinds."), ok, #rows)
+	if ns.HasPrices() then
+		note = note .. " " .. string.format(T("Baixo custo: até %s cada; comida e bebida, até %s.", "Low cost: up to %s each; food and drink, up to %s."),
+			ns.Money(ns.ConsLimit(p)), ns.Money(ns.ConsLimit(p, "food")))
+	end
 	if not ns.BankSeen() then note = note .. " " .. T("Abra o banco uma vez para contar o que está guardado.", "Open the bank once to count what's stored there.") end
-	if not ns.HasPrices() then note = note .. " " .. T("Com o Auctionator, aparece o preço do seu leilão.", "With Auctionator, your auction house price shows up.") end
+	if not ns.HasPrices() then note = note .. " " .. T("Se você instalar o Auctionator, aparecem os preços e a opção de baixo custo.", "If you install Auctionator, prices and the low-cost option show up.") end
 	Section(string.format(T("Consumíveis para %s", "Consumables for %s"), p.spec.name), note .. "\n" .. D.CONS_NOTE)
 	if #rows == 0 then Empty(T("Nada para o seu nível ainda.", "Nothing for your level yet.")) end
 	for _, row in ipairs(rows) do ConsRow(row) end
@@ -837,10 +831,6 @@ local function CapLine(p)
 		local def = total.def or 0
 		local color = def >= defCap and "|cff40ff40" or "|cffff8040"
 		parts[#parts + 1] = string.format(T("Defesa do equipamento: %s%d|r de %d", "Defense from gear: %s%d|r of %d"), color, def, defCap)
-	end
-	if p.level < 60 and p.spec.caps then
-		parts[#parts + 1] = "|cffa0a0a0" .. (p.spec.caps.def and T("Metas de acerto e de Defesa só no nível 60", "Hit and Defense goals only at level 60")
-			or T("Meta de acerto só no nível 60", "Hit goal only at level 60")) .. "|r"
 	end
 	if missing > 0 then parts[#parts + 1] = string.format(T("|cffa0a0a0(%d itens carregando)|r", "|cffa0a0a0(%d items loading)|r"), missing) end
 	return table.concat(parts, "   ·   ")
@@ -1043,7 +1033,6 @@ function Refresh()
 	drawing = true
 	ns.debug.redraws = ns.debug.redraws + 1
 	used, y = 0, 4
-	if reload then reload:Hide() end
 	local ok, err = pcall(function()
 		if tab == "gear" then GearTab(p)
 		elseif tab == "upgrades" then UpgradesTab(p)

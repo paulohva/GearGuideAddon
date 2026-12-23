@@ -11,20 +11,23 @@ All notable changes to Well Geared (called GearGuide before 1.3.0) are listed he
   dungeons, vendors and reputations for your level and the next ones.
 - Enchants: the low-cost suggestion is now a really cheap one for each slot, up to 2 gold, one for sale ready on the auction house
   when there is any (with Auctionator). Before, it was often as expensive as the best.
-- Enchants: when the enchant on the item is a low-cost one, the tab says so.
+- Enchants: when the enchant on the item is a low-cost one, the tab says so. The tab shows a loading note until the game
+  has sent the items, instead of a list that changes a moment later.
 - Enchants: another rank of an enchant is no longer taken for the suggested one.
 - After an Auctionator scan, the auction house suggestions are searched again by themselves; before, a scan that only
-  changed prices was missed. The auction house section also has an **Update** button.
+  changed prices was missed. The section shows when the prices last changed.
 - Tanks have a box for **damage stats** (Fury for a Protection Warrior, Retribution for a Protection Paladin, Feral cat for
   a bear): still a tank, with a shield if the class uses one, but everything else follows the damage stats.
 - Protection Warriors and Paladins are only offered a shield for the off hand, picked by its armor first, and no two-handers.
 - **Consumables** is now one list for your level, with elixirs, food, stones, oils, scrolls and potions for every level:
   each kind shows what you have and how many, or, when you have none, the best one and a low-cost one (up to 1 gold,
   food up to 20 silver; at 60, 5 gold and 1 gold). It shows a loading note until the game has sent the items.
+- Without Auctionator, everything works without the auction house: no auction section, no price limits in the texts, and a
+  simpler consumable next to the best one instead of a low-cost one.
 - Arms and Fury Warriors: Agility before Stamina while levelling.
 - The dungeons part of the Gear tab has a title for each dungeon, with its items under it.
 - Options: how many levels above yours the Gear tab suggests items for while levelling (5 by default, 0 to 10), and how
-  many below (no limit by default). A gear at the top right of the window opens the options.
+  many below (1 to 20, no limit by default). A gear at the top right of the window opens the options.
 - The Gear tab now has the drops of the dungeon bosses from level 13 to 55 (Zul'Farrak still to come).
 - Before level 60 there is no hit or Defense goal: items are weighed by each spec's levelling stat order (for a Fury
   Warrior: weapon damage, Strength and attack power, Agility, Stamina), and hit is worth little.
