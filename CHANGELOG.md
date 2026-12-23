@@ -2,6 +2,14 @@
 
 All notable changes to Well Geared (called GearGuide before 1.3.0) are listed here.
 
+## 1.4.1
+
+- Protection Warriors: shields with caster stats are offered too when their armor is better, such as Thrash's Trash. The
+  shield was meant to be picked by its armor, but these were left out.
+- Gear tab: plate for level 40 shows up from level 35 on (mail for Hunters and Shamans too), like the other items up to 5
+  levels above yours. Before, it only showed at 40.
+- Reputation items no longer say "id to confirm": they were checked.
+
 ## 1.4.0
 
 - New tabs: **Home** has only what you already have: better items in your bags and bank, enchants you can put on now
