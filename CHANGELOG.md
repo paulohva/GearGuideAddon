@@ -2,6 +2,12 @@
 
 All notable changes to Well Geared (called GearGuide before 1.3.0) are listed here.
 
+## 1.4.2
+
+- The automatic spec now follows your talents. The points weren't being read, so every character got the class's default
+  spec (Arms for Warriors) until one was chosen by hand. It also changes when you respec or switch between two specs.
+- With no talent points spent, the window says the spec is the default.
+
 ## 1.4.1
 
 - Protection Warriors: shields with caster stats are offered too when their armor is better, such as Thrash's Trash. The

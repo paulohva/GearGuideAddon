@@ -850,7 +850,10 @@ local function UpdateHeader(p)
 	end
 	header.name:SetText(string.format("%s  |cffc0c0c0%s|r", name, mode))
 	header.spec:SetText(string.format(T("%s · %s%s", "%s · %s%s"), p.spec.name, D.ROLE_NAME[p.spec.role] or "",
-		p.auto and T(" (pelos talentos)", " (from talents)") or T(" (escolhida)", " (chosen)")))
+		not p.auto and T(" (escolhida)", " (chosen)")
+			or p.points[1] + p.points[2] + p.points[3] > 0 and T(" (pelos talentos)", " (from talents)")
+			-- no points spent yet: the class's usual one
+			or T(" (padrão: sem pontos de talento)", " (default: no talent points)")))
 	header.order:SetText(T("Prioridade: ", "Priority: ") .. ((p.level < 60 and D.LEVEL_ORDER[p.spec.key]) or D.STAT_ORDER[p.spec.key] or "?"))
 	header.caps:SetText(CapLine(p))
 	local showPvp = tab == "upgrades"

@@ -248,8 +248,37 @@ function ns.ForgetStats() statCache = {} end
 ----------------------------------------------------------------------------------------------------
 -- the character: class, level, spec
 
+-- points per tree the way the game's own talent window counts them on Forever (each tree is a group of the talent
+-- config, with what was spent in it); nil when this client doesn't have it or the talents aren't in yet. The older
+-- functions answer 0 for every tree there (seen in game: a Protection Warrior taken for Arms).
+local function TraitPoints()
+	local traits, spec = C_Traits, C_SpecializationInfo
+	if not (traits and traits.GetConfigInfo and traits.GetGroupDisplayInfoByTreeID and traits.GetGroupCurrencyInfo) then return nil end
+	local config = C_ClassTalents and C_ClassTalents.GetActiveConfigID and Try(C_ClassTalents.GetActiveConfigID)
+	if not config and spec and spec.GetActiveSpecGroup and spec.GetCombatConfigIDForSpecGroup then
+		local group = Try(spec.GetActiveSpecGroup)
+		config = group and Try(spec.GetCombatConfigIDForSpecGroup, group)
+	end
+	local info = config and Try(traits.GetConfigInfo, config)
+	local tree = type(info) == "table" and type(info.treeIDs) == "table" and info.treeIDs[1]
+	local shown = tree and Try(traits.GetGroupDisplayInfoByTreeID, tree)
+	if type(shown) ~= "table" or #shown < 3 then return nil end
+	local ids = {}
+	for i, d in ipairs(shown) do ids[i] = d.groupID end
+	local groups = Try(traits.GetGroupCurrencyInfo, config, ids)
+	if type(groups) ~= "table" then return nil end
+	local spent = {}
+	for _, g in ipairs(groups) do
+		local c = g.currencyInfos and g.currencyInfos[1]
+		spent[g.traitNodeGroupID] = c and tonumber(Plain(c.spent)) or 0
+	end
+	return { spent[ids[1]] or 0, spent[ids[2]] or 0, spent[ids[3]] or 0 }
+end
+
 local function TalentPoints()
-	local points = {}
+	local points = TraitPoints()
+	if points then return points end
+	points = {}
 	for i = 1, 3 do
 		local n
 		if C_SpecializationInfo and C_SpecializationInfo.GetSpecializationInfo then
@@ -467,6 +496,7 @@ f:SetScript("OnEvent", function(self, event, arg1, arg2)
 			"PLAYER_ENTERING_WORLD", "PLAYER_LEVEL_UP", "BAG_UPDATE_DELAYED", "PLAYER_EQUIPMENT_CHANGED",
 			"BANKFRAME_OPENED", "BANKFRAME_CLOSED", "PLAYERBANKSLOTS_CHANGED", "GET_ITEM_INFO_RECEIVED",
 			"CHARACTER_POINTS_CHANGED", "PLAYER_TALENT_UPDATE", "ACTIVE_TALENT_GROUP_CHANGED",
+			"TRAIT_CONFIG_UPDATED", "ACTIVE_COMBAT_CONFIG_CHANGED",
 		}) do
 			pcall(self.RegisterEvent, self, e)
 		end
