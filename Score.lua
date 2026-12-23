@@ -366,7 +366,31 @@ function ns.SetPvP(on)
 	if ns.OnOptionsChanged then ns.OnOptionsChanged() end
 end
 
+-- the levels of the suggested items while levelling (options page): how many above the character's (default 5) and
+-- how many below (0 = no limit). At 60 only the lists count.
+ns.ABOVE_DEFAULT = 5
+function ns.LevelsAbove()
+	local db = ns.DB()
+	return tonumber(db and db.settings.levelsAbove) or ns.ABOVE_DEFAULT
+end
+function ns.LevelsBelow()
+	local db = ns.DB()
+	return tonumber(db and db.settings.levelsBelow) or 0
+end
+function ns.SetLevels(above, below)
+	local s = ns.DB().settings
+	if above then s.levelsAbove = above ~= ns.ABOVE_DEFAULT and above or nil end
+	if below then s.levelsBelow = below ~= 0 and below or nil end
+	if ns.OnDataChanged then ns.OnDataChanged() end
+	if ns.OnOptionsChanged then ns.OnOptionsChanged() end
+end
+function ns.TooLow(p, itemLevel)
+	local below = ns.LevelsBelow()
+	return p.level < 60 and below > 0 and itemLevel < p.level - below
+end
+
 function ns.Upgrades(p)
+	local above = ns.LevelsAbove()
 	local eq, base, value, wornMissing = ns.Base(p)
 	local pvp = ns.PvPOn()
 	local tags, order = {}, {}
@@ -410,7 +434,7 @@ function ns.Upgrades(p)
 	end
 	for _, e in ipairs(D.LEVELING or {}) do
 		if (not e.faction or e.faction == p.faction) and (not e.class or e.class == p.class) and not tags[e.id]
-			and p.level >= (e.from or 0) and p.level <= (e.to or 60) then
+			and p.level + math.max(5, above) >= (e.from or 0) and p.level <= (e.to or 60) then
 			tags[e.id] = { "level" }
 			order[#order + 1] = e.id
 		end
@@ -447,9 +471,9 @@ function ns.Upgrades(p)
 					ns.Request(id)
 					waiting = waiting + 1
 					waitKinds[item.src.kind or "drop"] = (waitKinds[item.src.kind or "drop"] or 0) + 1
-				elseif minLevel > p.level + 5 then
+				elseif minLevel > p.level + above then
 					later = later + 1
-				else
+				elseif not ns.TooLow(p, minLevel) then
 					local best, wait = ns.Compare(p, eq, base, value, id)
 					if wait then
 						waiting = waiting + 1
@@ -577,6 +601,23 @@ function ns.WhereHints(level, p)
 	return out, later
 end
 
+-- the place (D.Z) named first in a "where to get it" text ("Everlook (Winterspring)" before "Winterspring"), and the
+-- text without it when it stands alone there ("Herod, Scarlet Monastery (Armory)": "Herod"); nil when there is none
+function ns.PlaceIn(text)
+	local at, place
+	for _, z in pairs(D.Z) do
+		local i = text:find(z, 1, true)
+		if i and (not at or i < at or (i == at and #z > #place)) then at, place = i, z end
+	end
+	if not place then return nil, text end
+	local before, after = text:sub(1, at - 1), text:sub(at + #place)
+	if (before == "" or before:find(", $")) and (after == "" or after:find("^, ") or after:find("^ %(")) then
+		text = before:gsub(", $", "") .. (before == "" and after:gsub("^, ", "") or after)
+		text = text:gsub("^ ", "")
+	end
+	return place, text
+end
+
 -- the places and reputations that give the most upgrades (list from ns.Upgrades, biggest gain first), one row each:
 -- { place = name } or { rep = D.REP_NEED entry, place = the item's "where to get it" }, items = the upgrades there. In the order
 -- of each place's biggest gain. Auction house, crafted and Tier 0.5 items aren't in a place to go to.
@@ -590,12 +631,7 @@ function ns.WhereToGo(list)
 		if need then
 			key, place = "rep" .. need.faction .. ":" .. need.standing, src.text
 		elseif not NOWHERE[src.kind] then
-			-- the place named first in it ("Everlook (Winterspring)" before "Winterspring")
-			local at
-			for _, z in pairs(D.Z) do
-				local i = src.text:find(z, 1, true)
-				if i and (not at or i < at or (i == at and #z > #place)) then at, place = i, z end
-			end
+			place = ns.PlaceIn(src.text)
 			key = place
 		end
 		if key then

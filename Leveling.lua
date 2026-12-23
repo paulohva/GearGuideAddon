@@ -4,7 +4,7 @@
 -- The names are short labels filled out (only shown until the game sends the real name; nil where only the
 -- number is known), so the check doesn't compare them.
 -- The window only shows an item when the character can wear it, its level fits and it beats what is worn.
--- opts: faction = "Alliance" | "Horde", class = "MAGE" (class quests), from + to = character levels it is looked at
+-- opts: faction = "Alliance" | "Horde", class = "MAGE" (class quests), from + to = levels it is looked at
 local _, ns = ...
 local D = ns.Data
 local S = D.SRC
@@ -128,10 +128,10 @@ L(15109, "Staff of Soran'ruk", S.Quest(P("de classe do Bruxo", "Warlock class qu
 
 -- dungeon bosses, level 13 to 55 (checked on 2026-12-23; quest items and trash drops left out, Zul'Farrak still missing).
 -- { boss, rare spawn, { { id, name }, ... } }
--- from, to: the dungeon's levels; its items are only looked at from 5 levels before to 10 after, so the window
+-- from, to: the dungeon's levels; its items are only looked at from 5 levels before (more if the options say so) to 10 after, so the window
 -- doesn't ask the game for hundreds of them
 local function Dungeon(zone, from, to, bosses)
-	local range = { from = from - 5, to = to + 10 }
+	local range = { from = from, to = to + 10 }
 	for _, b in ipairs(bosses) do
 		local src = S.Drop(b[2] and P(b[1] .. " (raro)", b[1] .. " (rare)") or b[1], zone)
 		for _, it in ipairs(b[3]) do

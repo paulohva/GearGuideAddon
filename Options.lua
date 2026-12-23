@@ -1,5 +1,5 @@
 -- Well Geared options: Options > AddOns > Well Geared, or under Zul's Toolkit when it's installed
--- (minimap button, PvP items in the upgrades, language). The panel is built once, in the language of
+-- (levels of the suggested items, minimap button, PvP items in the upgrades, language). The panel is built once, in the language of
 -- that moment: a new language shows in it after a /reload (the window changes at once).
 -- No search tags or key binding rows: built from addon code they taint the Options search.
 
@@ -42,6 +42,38 @@ local function LanguageDropdown()
 			"Well Geared's language. The window changes at once; this panel, after a /reload. Also: /wellgeared language pt, en or auto."))
 end
 
+-- the levels of the suggested items while levelling
+local function AboveSlider()
+	if not (Settings.CreateSlider and Settings.CreateSliderOptions) then return end
+	local setting = Settings.RegisterProxySetting(category, "WellGeared_above", VarType("number"),
+		T("Itens até quantos níveis acima", "Items up to how many levels above"), ns.ABOVE_DEFAULT,
+		ns.LevelsAbove, function(value) ns.SetLevels(value, nil) end)
+	local options = Settings.CreateSliderOptions(0, 10, 1)
+	if MinimalSliderWithSteppersMixin and MinimalSliderWithSteppersMixin.Label then
+		options:SetLabelFormatter(MinimalSliderWithSteppersMixin.Label.Right, function(v) return string.format("%d", v) end)
+	end
+	Settings.CreateSlider(category, setting, options,
+		T("Subindo de nível, até quantos níveis acima do seu a aba Equipamentos sugere itens. Com 0, só o que você já pode usar. O leilão mostra sempre só o que você já pode usar.",
+			"While levelling, how many levels above yours the Gear tab suggests items for. With 0, only what you can already use. The auction house part always shows only what you can already use."))
+end
+
+local function BelowDropdown()
+	local create = Settings.CreateDropdown or Settings.CreateDropDown
+	if not (create and Settings.CreateControlTextContainer) then return end
+	local setting = Settings.RegisterProxySetting(category, "WellGeared_below", VarType("number"),
+		T("Itens até quantos níveis abaixo", "Items down to how many levels below"), 0,
+		ns.LevelsBelow, function(value) ns.SetLevels(nil, value) end)
+	local function Options()
+		local container = Settings.CreateControlTextContainer()
+		container:Add(0, T("Sem limite", "No limit"))
+		for _, n in ipairs({ 5, 10, 15, 20 }) do container:Add(n, string.format(T("%d níveis", "%d levels"), n)) end
+		return container:GetData()
+	end
+	create(category, setting, Options,
+		T("Subindo de nível, esconde da aba Equipamentos (e do leilão) os itens de nível muito abaixo do seu, mesmo os que ganham do equipado. No nível 60 não muda nada.",
+			"While levelling, hides from the Gear tab (and its auction house part) the items far below your level, even the ones that beat what you wear. At level 60 it changes nothing."))
+end
+
 local function Build()
 	if not (Settings and Settings.RegisterVerticalLayoutCategory and Settings.RegisterAddOnCategory) then return end
 	local layout
@@ -62,6 +94,8 @@ local function Build()
 		T("Clique abre o Início, botão direito abre os Equipamentos. Também: /wellgeared minimap.",
 			"Click opens Home, right-click opens Gear. Also: /wellgeared minimap."), true,
 		function() return not s.minimapHidden end, function(value) ns.SetMinimapShown(value and true or false) end)
+	Try(AboveSlider)
+	Try(BelowDropdown)
 	Try(Checkbox, "pvp", T("Itens de JxJ nas sugestões", "PvP items in the suggestions"),
 		T("Itens de reputação de campos de batalha e de patentes de honra na aba Equipamentos. É a mesma caixa da janela.",
 			"Battleground reputation and honor rank items in the Gear tab. It's the same box as in the window."), true,
@@ -76,7 +110,7 @@ ns.OnReady(function() pcall(Build) end)
 -- the slash commands and the window change the same values: keep the panel in step
 function ns.OnOptionsChanged()
 	if not (Settings and Settings.NotifyUpdate) then return end
-	for _, key in ipairs({ "minimap", "pvp", "lang" }) do pcall(Settings.NotifyUpdate, "WellGeared_" .. key) end
+	for _, key in ipairs({ "minimap", "above", "below", "pvp", "lang" }) do pcall(Settings.NotifyUpdate, "WellGeared_" .. key) end
 end
 
 -- opens the panel; false when this client has none for addons

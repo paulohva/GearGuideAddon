@@ -69,7 +69,7 @@ local function Note(id, why, n) reasons[id] = { why = why, n = n } end
 local dataVersion = 0
 
 local function Signature(p, eq, d)
-	local parts = { p.spec.key, p.level, dataVersion }
+	local parts = { p.spec.key, p.level, dataVersion, ns.LevelsBelow() }
 	for slot = 1, 19 do
 		local link = eq[slot] and eq[slot].link
 		parts[#parts + 1] = link and (link:match("item:[%-%d:]+") or link) or ""
@@ -141,6 +141,8 @@ function Eval(p, d, sig, candidates, list)
 				local minLevel = ns.ReqLevel(c.id)
 				if not (minLevel and minLevel <= p.level) then
 					Note(c.id, "level", minLevel)
+				elseif ns.TooLow(p, minLevel) then
+					Note(c.id, "low", minLevel)
 				else
 					local best, wait, why = ns.Compare(p, eq, base, value, c.link)
 					if wait then
@@ -244,6 +246,7 @@ function ns.AuctionWhy(id)
 	elseif r.why == "missing" then what = T("ficou de fora: o jogo não mandou os dados a tempo", "left out: the game didn't send its data in time")
 	elseif r.why == "quality" then what = T("ficou de fora: abaixo de azul", "left out: below blue")
 	elseif r.why == "level" then what = string.format(T("ficou de fora: nível %s", "left out: level %s"), tostring(r.n))
+	elseif r.why == "low" then what = string.format(T("ficou de fora: nível %s, abaixo do limite das opções", "left out: level %s, below the limit in the options"), tostring(r.n))
 	elseif r.why == "role" then what = T("ficou de fora: item de conjurador", "left out: a caster's item")
 	elseif r.why == "twohand" then what = T("ficou de fora: arma de duas mãos", "left out: a two-hander")
 	elseif r.why == "offhand" then what = T("ficou de fora: a mão secundária é do escudo", "left out: the off hand is for the shield")

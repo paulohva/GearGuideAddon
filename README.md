@@ -23,6 +23,8 @@ what is in your bags and bank, your class, level and talents, and shows:
 - **Consumables:** one list for your level with flasks, elixirs, food, stones, oils, scrolls and potions, a line per
   kind: what you have and how many, or the **best** and a **low-cost** one when you have none, with your auction
   house price (with Auctionator).
+- **Options** (the gear at the top right of the window): how many levels above and below yours the Gear tab suggests
+  items for, while levelling.
 - **Tanks:** a box next to the spec uses the damage stats (Fury, Retribution or cat) and keeps the shield.
 - **Guide:** what is left to do, the places and reputations with the most upgrades for you, and the dungeons,
   vendors and reputations for your level and the next ones.
@@ -44,7 +46,7 @@ estimate from each spec's stat priority.
 - `/wellgeared verificar` | `verify`: checks every item and spell number in the data against the game
 - `/wellgeared minimap`: show or hide the minimap button (click: home, right-click: gear, drag to move)
 - `/wellgeared idioma` | `language` `pt` | `en` | `auto`
-- `/wellgeared opcoes` | `options`: the options page (minimap button, PvP items, language), also under Options > AddOns
+- `/wellgeared opcoes` | `options`: the options page (item levels, minimap button, PvP items, language), also under Options > AddOns
 
 ## Prices
 

@@ -155,6 +155,23 @@ local function Section(title, note)
 		h = h + r.sub:GetStringHeight() + 4
 	end
 	Place(r, h)
+	return r
+end
+
+-- a smaller title inside a section (a dungeon's name)
+local function SubSection(title)
+	local r = Row()
+	r.title:SetFontObject(GameFontNormal)
+	r.title:SetWidth(Width() - 18)
+	r.title:ClearAllPoints()
+	r.title:SetPoint("TOPLEFT", 10, -10)
+	r.title:SetText("|cffffd100" .. title .. "|r")
+	r.title:Show()
+	r.line:ClearAllPoints()
+	r.line:SetPoint("TOPLEFT", 10, -26)
+	r.line:SetPoint("TOPRIGHT", -10, -26)
+	r.line:Show()
+	Place(r, 32)
 end
 
 -- { icon, title, text, sub, state (right side), color, link (tooltip), checked + onCheck (a box on the right),
@@ -306,9 +323,9 @@ end
 
 -- groups by kind of source (item.src.kind), shown in this order, after the Tier 0 / 0.5 section (T05Section). main = the group's own kind: its rows
 -- don't repeat it ("Dungeon: ..."); other kinds in the group keep their name in front. all = every item that
--- beats what is worn (no limit of PER_SLOT per slot).
+-- beats what is worn (no limit of PER_SLOT per slot). places = a title per dungeon in it (asked in game).
 local GROUPS = {
-	{ kinds = { drop = true, pvp = true }, main = "drop", color = COLOR.mid, title = function()
+	{ kinds = { drop = true, pvp = true }, main = "drop", places = true, color = COLOR.mid, title = function()
 		if ns.PvPOn() then return T("Masmorras e JxJ", "Dungeons and PvP") end
 		return T("Masmorras", "Dungeons")
 	end },
@@ -317,6 +334,31 @@ local GROUPS = {
 	{ kinds = { raid = true }, main = "raid", raid = true, color = COLOR.hard, title = function() return T("Raides (Barrow Deeps, Hyjal Summit, Onyxia)", "Raids (Barrow Deeps, Hyjal Summit, Onyxia)") end },
 }
 local PER_SLOT = 2
+
+-- the items (biggest gain first) put together by dungeon: the dungeons in the order of their biggest gain, then the
+-- ones with no known place, then PvP. Sets u.place (the title) and u.where (the boss, without the dungeon's name)
+local function ByPlace(list)
+	local groups, byKey = {}, {}
+	for i, u in ipairs(list) do
+		local src = u.item.src
+		local place, where = ns.PlaceIn(src.text)
+		u.place = place or (src.kind == "pvp" and T("JxJ", "PvP")) or T("Masmorra não informada", "Dungeon not known")
+		u.where = where ~= "" and where or T("chefe não informado", "boss not known")
+		local g = byKey[u.place]
+		if not g then
+			g = { rank = (src.kind == "pvp" and 2000 or not place and 1000 or 0) + i, items = {} }
+			byKey[u.place] = g
+			groups[#groups + 1] = g
+		end
+		g.items[#g.items + 1] = u
+	end
+	table.sort(groups, function(a, b) return a.rank < b.rank end)
+	local out = {}
+	for _, g in ipairs(groups) do
+		for _, u in ipairs(g.items) do out[#out + 1] = u end
+	end
+	return out
+end
 
 -- a reputation item's source line in green when the character has the standing it needs, red when not, with
 -- the character's standing (D.REP_NEED from Reps.lua)
@@ -344,8 +386,31 @@ local function SeenPrice(price, age)
 	return "|cffffd100" .. T("leilão ", "auction ") .. ns.Money(price) .. "|r" .. SeenText(age)
 end
 
--- the auction house section: the best item per slot that Auctionator saw in the last days
--- the auction house section, once its search is done (list nil: no Auctionator)
+-- searches the auction house again, on the right of the section's title (in the window's corner it was in the way)
+local reload
+local function ReloadButton(section)
+	if not reload then
+		reload = CreateFrame("Button", nil, content, "UIPanelButtonTemplate")
+		reload:SetSize(90, 20)
+		reload:SetScript("OnClick", function() ns.AuctionReload() end)
+		reload:SetScript("OnEnter", function(self)
+			GameTooltip:SetOwner(self, "ANCHOR_LEFT")
+			GameTooltip:SetText(T("Procura de novo itens melhores à venda, com os preços que o Auctionator tem agora. Depois de uma varredura isso acontece sozinho.",
+				"Searches again for better items for sale, with the prices Auctionator has now. After a scan this happens by itself."), 1, 1, 1, 1, true)
+			GameTooltip:Show()
+		end)
+		reload:SetScript("OnLeave", function() GameTooltip:Hide() end)
+		ns.reloadButton = reload
+	end
+	reload:SetText(T("Atualizar", "Update"))
+	reload:ClearAllPoints()
+	reload:SetPoint("TOPRIGHT", section, "TOPRIGHT", -4, -7)
+	reload:SetFrameLevel(section:GetFrameLevel() + 5)
+	reload:Show()
+end
+
+-- the auction house section: the best item per slot that Auctionator saw in the last days, once its search is done
+-- (list nil: no Auctionator)
 local function AuctionSection(p, list)
 	if not list then
 		Section(T("No leilão", "On the auction house"))
@@ -353,9 +418,10 @@ local function AuctionSection(p, list)
 			"With Auctionator and an auction house scan, the items for sale that improve your gear show up here."))
 		return
 	end
-	Section(T("No leilão", "On the auction house"), T(
+	local section = Section(T("No leilão", "On the auction house"), T(
 		"Itens azuis ou melhores que o Auctionator viu à venda nos últimos 7 dias, que você já pode usar: o melhor de cada espaço, com o menor preço da última varredura. Abra o leilão e faça uma varredura para atualizar.",
 		"Blue or better items Auctionator saw for sale in the last 7 days that you can already use: the best per slot, with the lowest price of its last scan. Open the auction house and scan to update."))
+	ReloadButton(section)
 	for _, u in ipairs(list) do
 		local name, _, quality = ns.Info(u.link)
 		if not name then name, _, quality = ns.Info(u.id) end
@@ -503,7 +569,14 @@ local function UpgradesTab(p)
 		if #shown > 0 then
 			Section(g.title(), g.raid and T("Os raides abriram em 9/12/2026. Os bônus de mundo não valem dentro deles.", "The raids opened on Dec 9, 2026. World buffs don't work inside them.") or nil)
 			table.sort(shown, function(a, b) return a.delta > b.delta end)
+			if g.places then shown = ByPlace(shown) end
+			local last
 			for _, u in ipairs(shown) do
+				local where = u.item.src.text
+				if g.places then
+					if u.place ~= last then SubSection(u.place) last = u.place end
+					where = u.where
+				end
 				local tags = {}
 				-- "levelling" says nothing at 60: the where-to-get line already names the reputation or quest
 				for _, s in ipairs(u.sets) do
@@ -517,7 +590,7 @@ local function UpgradesTab(p)
 				Item({
 					icon = ItemIcon(u.id), link = u.id, color = g.color, state = Gain(u.pct),
 					title = ItemName(u.id) .. "  |cffa0a0a0" .. ns.SlotLabel(u) .. "|r",
-					text = RepColored(u.id, (u.item.src.kind == g.main and "" or ((D.KIND_NAME[u.item.src.kind] or "") .. ": ")) .. u.item.src.text)
+					text = RepColored(u.id, (u.item.src.kind == g.main and "" or ((D.KIND_NAME[u.item.src.kind] or "") .. ": ")) .. where)
 						.. (price and ("\n" .. price) or "")
 						.. CraftText(D.CRAFT and D.CRAFT[u.id]),
 					sub = table.concat(tags, " · ") .. "\n" .. ns.DiffText(u.diff, p.spec, 5),
@@ -779,6 +852,12 @@ local function UpdateHeader(p)
 	local name = (c and c.colorStr and ("|c" .. c.colorStr) or "|cffffffff") .. (UnitName("player") or "?") .. "|r"
 	local mode = p.level >= 60 and T("nível 60: listas de pré-raide e raide", "level 60: pre-raid and raid lists")
 		or string.format(T("subindo de nível (%d): itens para o seu nível", "levelling (%d): items for your level"), p.level)
+	-- the Gear tab says which levels it shows (options page)
+	if tab == "upgrades" and p.level < 60 then
+		local top, below = math.min(60, p.level + ns.LevelsAbove()), ns.LevelsBelow()
+		mode = below > 0 and string.format(T("subindo de nível (%d): itens do nível %d ao %d", "levelling (%d): items from level %d to %d"), p.level, math.max(1, p.level - below), top)
+			or string.format(T("subindo de nível (%d): itens até o nível %d", "levelling (%d): items up to level %d"), p.level, top)
+	end
 	header.name:SetText(string.format("%s  |cffc0c0c0%s|r", name, mode))
 	header.spec:SetText(string.format(T("%s · %s%s", "%s · %s%s"), p.spec.name, D.ROLE_NAME[p.spec.role] or "",
 		p.auto and T(" (pelos talentos)", " (from talents)") or T(" (escolhida)", " (chosen)")))
@@ -794,8 +873,6 @@ local function UpdateHeader(p)
 	header.tank.label:SetShown(dps and true or false)
 	header.tank:SetChecked(ns.TankDps())
 	header.tank.label:SetText(dps and string.format(T("Atributos de %s", "%s stats"), dps) or "")
-	header.reload:SetShown(showPvp and ns.HasAuctionData())
-	header.reload:SetText(T("Atualizar leilão", "Update auctions"))
 end
 
 local function SpecMenu(owner)
@@ -824,6 +901,17 @@ local function SpecMenu(owner)
 			for i, s in ipairs(specs) do if s.key == current then nextKey = specs[i + 1] and specs[i + 1].key end end
 		end
 		ns.SetSpec(nextKey)
+	end
+end
+
+-- the options page; closes the window only when they open
+function ns.OptionsFromWindow()
+	if InCombatLockdown and InCombatLockdown() then ns.OpenOptions() return end
+	if ns.OpenOptions() then
+		if window then window:Hide() end
+	else
+		print(T("Well Geared: este cliente não tem painel de opções para addons; use /wellgeared minimap e /wellgeared idioma.",
+			"Well Geared: this client has no options panel for addons; use /wellgeared minimap and /wellgeared language."))
 	end
 end
 
@@ -886,19 +974,36 @@ local function BuildHeader()
 	tank.label = header:CreateFontString(nil, "ARTWORK", "GameFontHighlightSmall")
 	tank.label:SetPoint("RIGHT", tank, "LEFT", -2, 0)
 	header.tank = tank
-	-- reads Auctionator's prices again, above the PvP box, on the same tab (asked in game)
-	local reload = CreateFrame("Button", nil, header, "UIPanelButtonTemplate")
-	reload:SetSize(130, 22)
-	reload:SetPoint("TOPRIGHT", -2, -2)
-	reload:SetScript("OnClick", function() ns.AuctionReload() end)
-	reload:SetScript("OnEnter", function(self)
+	-- a small, quiet gear at the top right, as in the sister addons: the options page. It closes the window, which
+	-- would cover them. Not in the title bar: its art covers it there.
+	local gear = CreateFrame("Button", nil, header)
+	gear:SetSize(20, 20)
+	gear:SetPoint("TOPRIGHT", -2, -3)
+	gear:SetFrameLevel(header:GetFrameLevel() + 5)
+	local gearIcon = gear:CreateTexture(nil, "ARTWORK")
+	gearIcon:SetAllPoints()
+	local okAtlas, setAtlas = false, nil
+	if gearIcon.SetAtlas then okAtlas, setAtlas = pcall(gearIcon.SetAtlas, gearIcon, "QuestLog-icon-setting") end
+	if not okAtlas or setAtlas == false or (gearIcon.GetAtlas and not gearIcon:GetAtlas()) then
+		gearIcon:SetTexture("Interface\\Buttons\\UI-OptionsButton")
+	end
+	gearIcon:SetDesaturated(true)
+	gear:SetAlpha(0.75)
+	gear:SetScript("OnClick", ns.OptionsFromWindow)
+	gear:SetScript("OnEnter", function(self)
+		self:SetAlpha(1)
+		gearIcon:SetDesaturated(false)
 		GameTooltip:SetOwner(self, "ANCHOR_LEFT")
-		GameTooltip:SetText(T("Procura de novo itens melhores à venda, com os preços que o Auctionator tem agora. Depois de uma varredura isso acontece sozinho.",
-			"Searches again for better items for sale, with the prices Auctionator has now. After a scan this happens by itself."), 1, 1, 1, 1, true)
+		GameTooltip:AddLine(T("Opções", "Options"), 1, 1, 1)
+		GameTooltip:AddLine(T("Níveis dos itens sugeridos, itens de JxJ, minimapa, idioma", "Levels of the suggested items, PvP items, minimap, language"), 0.7, 0.7, 0.7)
 		GameTooltip:Show()
 	end)
-	reload:SetScript("OnLeave", function() GameTooltip:Hide() end)
-	header.reload = reload
+	gear:SetScript("OnLeave", function(self)
+		self:SetAlpha(0.75)
+		gearIcon:SetDesaturated(true)
+		GameTooltip:Hide()
+	end)
+	header.gear = gear
 end
 
 ----------------------------------------------------------------------------------------------------
@@ -938,6 +1043,7 @@ function Refresh()
 	drawing = true
 	ns.debug.redraws = ns.debug.redraws + 1
 	used, y = 0, 4
+	if reload then reload:Hide() end
 	local ok, err = pcall(function()
 		if tab == "gear" then GearTab(p)
 		elseif tab == "upgrades" then UpgradesTab(p)
@@ -1218,6 +1324,9 @@ local function Why(id)
 	end
 	print(string.format(T("  nível exigido pelo jogo: %s; nível do item: %s; o addon usa: %d", "  game's required level: %s; item level: %s; the addon uses: %d"),
 		tostring(minLevel), tostring(itemLevel), ns.ReqLevel(id)))
+	if ns.ReqLevel(id) > p.level + ns.LevelsAbove() or ns.TooLow(p, ns.ReqLevel(id)) then
+		print(T("  fora dos níveis escolhidos nas opções.", "  outside the levels chosen in the options."))
+	end
 	local eq, base, value = ns.Base(p)
 	for _, e in pairs(eq) do
 		if e.id == id then print(T("  já equipado.", "  already worn.")) return end
