@@ -1303,7 +1303,7 @@ local function Why(id)
 		end
 		print(T("  listas: ", "  lists: ") .. (#lists > 0 and table.concat(lists, ", ") or "-") .. T("  origem: ", "  origin: ") .. item.src.kind)
 	end
-	local can, why = ns.CanWear(p, id, true)
+	local can, why = ns.CanWear(p, id, true, ns.LevelsAbove())
 	print(T("  pode usar: ", "  can wear: ") .. (can and T("sim", "yes") or (T("não (", "no (") .. tostring(why) .. ")")))
 	local name, _, _, minLevel, itemLevel = ns.Info(id)
 	if not name then

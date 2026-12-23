@@ -48,6 +48,11 @@ for tankKey, dpsKey in pairs({ protwar = "fury", protpal = "ret", bear = "cat" }
 	D.ENCHANTS[key], D.ENCH_LOW[key] = ench, low
 end
 
+-- the reputation items' ids were checked one by one with their requirement (Reps.lua)
+for id in pairs(D.REP_NEED or {}) do
+	if D.ITEMS[id] then D.ITEMS[id].unverified = nil end
+end
+
 -- the slots an item can go to
 local LOC = {
 	INVTYPE_HEAD = { 1 }, INVTYPE_NECK = { 2 }, INVTYPE_SHOULDER = { 3 }, INVTYPE_CHEST = { 5 }, INVTYPE_ROBE = { 5 },
@@ -91,7 +96,10 @@ end
 ns.DualWield = DualWield
 
 -- true, or false + why ("type" | "level", level)
-function ns.CanWear(p, item, ignoreLevel)
+-- ahead: armor the character learns up to that many levels from now counts too (plate at 40, at level 36 with 5
+-- ahead); then the third value is the level it is learned at
+function ns.CanWear(p, item, ignoreLevel, ahead)
+	local learned
 	local _, loc, _, classID, sub = ns.Instant(item)
 	if not loc or not LOC[loc] then return false, "type" end
 	local prof = D.PROFICIENCY[p.class]
@@ -106,7 +114,8 @@ function ns.CanWear(p, item, ignoreLevel)
 		else
 			local at = prof.armor[sub or -1]
 			if not at then return false, "type" end
-			if p.level < at then return false, "level", at end
+			if p.level + (ahead or 0) < at then return false, "level", at end
+			if p.level < at then learned = at end
 		end
 	elseif classID == 2 then
 		if not (prof.weapons[sub or -1]) then return false, "type" end
@@ -118,7 +127,7 @@ function ns.CanWear(p, item, ignoreLevel)
 		local minLevel = ns.ReqLevel(item)
 		if minLevel and minLevel > p.level then return false, "level", minLevel end
 	end
-	return true
+	return true, nil, learned
 end
 
 ----------------------------------------------------------------------------------------------------
@@ -239,8 +248,9 @@ function ns.Compare(p, eq, base, baseValue, item)
 	if kind then return nil, false, kind end
 	local stats = ns.ItemStats(item)
 	if not stats then return nil, true end
-	if ns.WrongRole(p, stats) then return nil, false, "role" end
 	local id, loc = ns.Instant(item)
+	-- a tank's shield is picked by its armor, so one with a caster's stats counts too (Thrash's Trash: 1580 armor)
+	if not (p.spec.shield and loc == "INVTYPE_SHIELD") and ns.WrongRole(p, stats) then return nil, false, "role" end
 	local slots = LOC[loc or ""]
 	if not slots then return nil end
 	local best
@@ -463,10 +473,11 @@ function ns.Upgrades(p)
 			later = later + 1
 		elseif item and not equippedIDs[id] and (pvp or item.src.kind ~= "pvp") then
 			-- the item's own required level is checked below
-			local can, why = ns.CanWear(p, id, true)
+			local can, why, learned = ns.CanWear(p, id, true, above)
 			if why == "level" then later = later + 1 end
 			if can then
 				local minLevel = ns.ReqLevel(id)
+				if minLevel and learned then minLevel = math.max(minLevel, learned) end
 				if not minLevel then
 					ns.Request(id)
 					waiting = waiting + 1
