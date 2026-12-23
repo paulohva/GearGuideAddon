@@ -2,6 +2,14 @@
 
 All notable changes to Well Geared (called GearGuide before 1.3.0) are listed here.
 
+## 1.4.3
+
+- Consumables: the ones that take each other's place are now grouped, one at a time: the elixir and scroll of the same
+  stat (Juju Power too), an oil and a stone on the same weapon, and foods. When you have one of a group, the others
+  show as optional. Potions are grouped by their shared cooldown, and the rest adds up.
+- Consumables: Winterfall Firewater and Distilled Firewater last 30 minutes. The Blasted Lands buff has its own line, as
+  it adds to the Strength ones.
+
 ## 1.4.2
 
 - The automatic spec now follows your talents. The points weren't being read, so every character got the class's default

@@ -158,13 +158,13 @@ local function Section(title, note)
 end
 
 -- a smaller title inside a section (a dungeon's name)
-local function SubSection(title)
+local function SubSection(title, note)
 	local r = Row()
 	r.title:SetFontObject(GameFontNormal)
 	r.title:SetWidth(Width() - 18)
 	r.title:ClearAllPoints()
 	r.title:SetPoint("TOPLEFT", 10, -10)
-	r.title:SetText("|cffffd100" .. title .. "|r")
+	r.title:SetText("|cffffd100" .. title .. "|r" .. (note and ("  |cffa0a0a0" .. note .. "|r") or ""))
 	r.title:Show()
 	r.line:ClearAllPoints()
 	r.line:SetPoint("TOPLEFT", 10, -26)
@@ -685,7 +685,8 @@ end
 -- one list, a line per kind of consumable (asked in game): what the character has with how many, or, when it has none,
 -- the best one and a low-cost one
 local function ConsName(c) return QualityColor(c.quality) .. (c.name or ("item " .. c.id)) .. "|r" end
-local function ConsRow(row)
+-- covered: another one of its group, of which only one counts, is in the bags already
+local function ConsRow(row, covered)
 	local lines = {}
 	local function Offer(label, color, c)
 		lines[#lines + 1] = color .. label .. "|r " .. ConsName(c) .. ": |cffd8d8d8" .. c.fx .. "|r"
@@ -712,8 +713,10 @@ local function ConsRow(row)
 	local n = 0
 	for _, c in ipairs(row.have) do n = n + c.count end
 	Item({
-		icon = ItemIcon(shown.id), link = shown.id, color = ok and COLOR.good or COLOR.warn,
-		title = ns.ConsFamilyName(row.key) .. "  " .. (ok and ("|cff40ff40" .. string.format(T("tem %d", "have %d"), n) .. "|r") or T("|cffff8040não tem|r", "|cffff8040none|r")),
+		icon = ItemIcon(shown.id), link = shown.id, color = ok and COLOR.good or covered and COLOR.gray or COLOR.warn,
+		title = ns.ConsFamilyName(row.key) .. "  " .. (ok and ("|cff40ff40" .. string.format(T("tem %d", "have %d"), n) .. "|r")
+			or covered and T("|cffa0a0a0opcional: já tem outro deste grupo|r", "|cffa0a0a0optional: you have another of this group|r")
+			or T("|cffff8040não tem|r", "|cffff8040none|r")),
 		text = table.concat(lines, "\n"),
 		state = ok and CHECK or nil,
 	})
@@ -794,9 +797,8 @@ local function ConsTab(p)
 	local rows, later, waiting, total = ns.Consumables(p)
 	if ItemsLoading("cons", p, waiting, total, T("Carregando consumíveis...", "Loading consumables..."),
 		T("Vendo quais servem para o seu nível.", "Checking which ones your level can use.")) then return end
-	local ok = 0
-	for _, row in ipairs(rows) do if #row.have > 0 then ok = ok + 1 end end
-	local note = string.format(T("Você tem %d de %d tipos.", "You have %d of %d kinds."), ok, #rows)
+	local stack, groups, have, kinds = ns.ConsGroups(rows)
+	local note = string.format(T("Você tem %d de %d tipos.", "You have %d of %d kinds."), have, kinds)
 	if ns.HasPrices() then
 		note = note .. " " .. string.format(T("Baixo custo: até %s cada; comida e bebida, até %s.", "Low cost: up to %s each; food and drink, up to %s."),
 			ns.Money(ns.ConsLimit(p)), ns.Money(ns.ConsLimit(p, "food")))
@@ -805,7 +807,13 @@ local function ConsTab(p)
 	if not ns.HasPrices() then note = note .. " " .. T("Se você instalar o Auctionator, aparecem os preços e a opção de baixo custo.", "If you install Auctionator, prices and the low-cost option show up.") end
 	Section(string.format(T("Consumíveis para %s", "Consumables for %s"), p.spec.name), note .. "\n" .. D.CONS_NOTE)
 	if #rows == 0 then Empty(T("Nada para o seu nível ainda.", "Nothing for your level yet.")) end
-	for _, row in ipairs(rows) do ConsRow(row) end
+	-- what adds up first, then what takes each other's place, grouped (asked in game)
+	if #stack > 0 and #groups > 0 then SubSection(T("Somam entre si: pode usar todos", "These add up: use them all")) end
+	for _, row in ipairs(stack) do ConsRow(row) end
+	for _, g in ipairs(groups) do
+		SubSection(g.def.name, g.def.note)
+		for _, row in ipairs(g.rows) do ConsRow(row, g.have and not g.def.cooldown) end
+	end
 	if #later > 0 then
 		local parts = {}
 		for _, l in ipairs(later) do parts[#parts + 1] = string.format(T("%s (nível %d)", "%s (level %d)"), ns.ConsFamilyName(l.key), l.level) end
