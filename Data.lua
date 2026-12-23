@@ -303,19 +303,20 @@ D.LEVEL_W = {
 	bear = { mdps = 0.5, str = 1, agi = 1, ap = 0.5, sta = 0.9, armor = 0.03, dodge = 5, def = 0.3, int = 0.1, spi = 0.1, crit = 3, exp = 1, hit = 1 },
 }
 do
-	local WARRIOR = P("dano da arma > Força e poder de ataque > Vigor > Agilidade > armadura", "weapon damage > Strength and attack power > Stamina > Agility > armor")
+	local WARRIOR = P("dano da arma > Força e poder de ataque > Vigor > Agilidade e Defesa > armadura", "weapon damage > Strength and attack power > Stamina > Agility and Defense > armor")
 	local WARRIOR_DPS = P("dano da arma > Força e poder de ataque > Agilidade > Vigor > armadura", "weapon damage > Strength and attack power > Agility > Stamina > armor")
 	local HUNTER = P("Agilidade > poder de ataque > crítico > Intelecto > Espírito > Vigor", "Agility > attack power > crit > Intellect > Spirit > Stamina")
 	local ROGUE = P("crítico > Agilidade > poder de ataque > Força > Vigor", "crit > Agility > attack power > Strength > Stamina")
 	local MAGE = P("dano mágico > Intelecto > mana a cada 5 s > Vigor > Espírito", "spell damage > Intellect > mp5 > Stamina > Spirit")
 	local WARLOCK = P("dano mágico e de Sombra > Espírito e Intelecto > Vigor", "spell and Shadow damage > Spirit and Intellect > Stamina")
 	local FERAL = P("Força, Agilidade e poder de ataque > Vigor > Intelecto e Espírito > armadura", "Strength, Agility and attack power > Stamina > Intellect and Spirit > armor")
+	local BEAR = P("Força, Agilidade e poder de ataque > Vigor > armadura, esquiva e Defesa", "Strength, Agility and attack power > Stamina > armor, dodge and Defense")
 	D.LEVEL_ORDER = {
 		arms = WARRIOR_DPS, fury = WARRIOR_DPS, protwar = WARRIOR, bm = HUNTER, mm = HUNTER, assa = ROGUE, combat = ROGUE, sub = ROGUE,
-		fire = MAGE, frost = MAGE, aff = WARLOCK, demo = WARLOCK, cat = FERAL, bear = FERAL,
+		fire = MAGE, frost = MAGE, aff = WARLOCK, demo = WARLOCK, cat = FERAL, bear = BEAR,
 		sv = P("Agilidade > poder de ataque > crítico > Força > Intelecto > Espírito > Vigor", "Agility > attack power > crit > Strength > Intellect > Spirit > Stamina"),
 		ret = P("Força e poder de ataque > Vigor > dano mágico > Intelecto > armadura", "Strength and attack power > Stamina > spell damage > Intellect > armor"),
-		protpal = P("dano mágico > Vigor > Intelecto > Força > armadura", "spell damage > Stamina > Intellect > Strength > armor"),
+		protpal = P("dano mágico > Vigor > Intelecto e Defesa > Força > armadura", "spell damage > Stamina > Intellect and Defense > Strength > armor"),
 		shockadin = P("dano mágico > Vigor > Intelecto > Força > armadura", "spell damage > Stamina > Intellect > Strength > armor"),
 		shadow = P("dano mágico e de Sombra, Intelecto > Vigor e Espírito", "spell and Shadow damage, Intellect > Stamina and Spirit"),
 		ele = P("dano mágico > crítico > Intelecto > Espírito > Vigor", "spell damage > crit > Intellect > Spirit > Stamina"),

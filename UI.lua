@@ -854,7 +854,8 @@ local function UpdateHeader(p)
 			or p.points[1] + p.points[2] + p.points[3] > 0 and T(" (pelos talentos)", " (from talents)")
 			-- no points spent yet: the class's usual one
 			or T(" (padrão: sem pontos de talento)", " (default: no talent points)")))
-	header.order:SetText(T("Prioridade: ", "Priority: ") .. ((p.level < 60 and D.LEVEL_ORDER[p.spec.key]) or D.STAT_ORDER[p.spec.key] or "?"))
+	-- with the tank box on, the line says whose order it is: the two orders can be nearly the same
+	header.order:SetText((p.spec.statsOf and string.format(T("Prioridade de %s: ", "%s priority: "), p.spec.statsOf) or T("Prioridade: ", "Priority: ")) .. ((p.level < 60 and D.LEVEL_ORDER[p.spec.key]) or D.STAT_ORDER[p.spec.key] or "?"))
 	header.caps:SetText(CapLine(p))
 	local showPvp = tab == "upgrades"
 	header.pvp:SetShown(showPvp)
