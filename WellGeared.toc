@@ -4,7 +4,7 @@
 ## Notes: Gear for your spec: better items in your bags and bank, upgrades and where to get them, enchants and consumables (best and low cost). /wellgeared
 ## Notes-ptBR: Equipamento para a sua especialização: itens melhores nas bolsas e no banco, melhorias e onde achar, encantamentos e consumíveis (ótimo e baixo custo). /wellgeared
 ## Author: zul_moletom
-## Version: 1.4.1
+## Version: 1.4.2
 ## X-License: MIT
 ## X-Website: https://github.com/paulohva/GearGuideAddon
 ## X-Curse-Project-ID: 1874953
