@@ -23,7 +23,7 @@ for tankKey, dpsKey in pairs({ protwar = "fury", protpal = "ret", bear = "cat" }
 	spec.key, spec.name, spec.role, spec.tree = key, tank.name, tank.role, tank.tree
 	spec.shield, spec.minArmor, spec.dualWield, spec.statsOf = tank.shield, tank.minArmor, nil, dps.name
 	D.TANK_DPS[tankKey] = spec
-	for _, t in ipairs({ "LEVEL_W", "LEVEL_ORDER", "STAT_ORDER", "CONS_NEEDS" }) do D[t][key] = D[t][dpsKey] end
+	for _, t in ipairs({ "LEVEL_W", "LEVEL_ORDER", "STAT_ORDER", "CONS_NEEDS", "CONS_REC_LEVEL", "CONS_REC_RAID" }) do D[t][key] = D[t][dpsKey] end
 	-- both specs' items; the two-handed list stays out
 	local lists = {}
 	for _, from in ipairs({ dpsKey, tankKey }) do
@@ -1051,6 +1051,40 @@ function ns.ConsGroups(rows)
 		end
 	end
 	return stack, groups, have, total
+end
+
+-- the ones to have at least (D.CONS_REC_LEVEL, or D.CONS_REC_RAID at 60), of the kinds the level can use:
+--   { { row, ok, by } }, how many are ok, raid. by: the row of its group that already does the job
+-- It marks row.rec on the ones that still matter and puts them first in the stack and in each group.
+function ns.ConsRecommended(p, rows, stack, groups)
+	local raid = p.level >= 60
+	local list, have = {}, 0
+	for _, key in ipairs((raid and D.CONS_REC_RAID or D.CONS_REC_LEVEL)[p.spec.key] or {}) do
+		for _, row in ipairs(rows) do
+			if row.key == key or (key == "stone" and (row.key == "stone_blade" or row.key == "stone_blunt")) then
+				local e = { row = row, ok = #row.have > 0 }
+				if not e.ok then
+					for _, g in ipairs(groups) do
+						if g.have and not g.def.cooldown and g.def.kinds[row.key] then
+							for _, other in ipairs(g.rows) do if #other.have > 0 then e.ok, e.by = true, e.by or other end end
+						end
+					end
+				end
+				row.rec = not e.by
+				if e.ok then have = have + 1 end
+				list[#list + 1] = e
+			end
+		end
+	end
+	local function First(t)
+		local out = {}
+		for _, row in ipairs(t) do if row.rec then out[#out + 1] = row end end
+		for _, row in ipairs(t) do if not row.rec then out[#out + 1] = row end end
+		for i, row in ipairs(out) do t[i] = row end
+	end
+	First(stack)
+	for _, g in ipairs(groups) do First(g.rows) end
+	return list, have, raid
 end
 
 function ns.ConsFamilyName(key)

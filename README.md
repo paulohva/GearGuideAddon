@@ -22,7 +22,7 @@ what is in your bags and bank, your class, level and talents, and shows:
   cost (with Auctionator).
 - **Consumables:** one list for your level with flasks, elixirs, food, stones, oils, scrolls and potions, a line per
   kind: what you have and how many, or the **best** and a **low-cost** one when you have none, with your auction
-  house price (with Auctionator).
+  house price (with Auctionator). A box on top has what to have at least for your level, and at 60 what to take to raids.
 - **Options** (the gear at the top right of the window): how many levels above and below yours the Gear tab suggests
   items for, while levelling.
 - **Tanks:** a box next to the spec uses the damage stats (Fury, Retribution or cat) and keeps the shield.
