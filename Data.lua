@@ -897,6 +897,45 @@ D.CONS_NEEDS = {
 Known("flask_ret", { { 13512, 2 }, { 274275, 1 } })
 Known("flask_feral", { { 274274, 2 }, { 13510, 1 } })
 
+-- what to have at least, out of the list above (asked in game): D.CONS_REC_LEVEL while levelling, D.CONS_REC_RAID to take
+-- to the raids at 60. Levelling: food, the weapon, the main elixir and potions. Raids: also a flask and the other
+-- elixirs that count. Left out: Intellect and Spirit elixirs (they don't add to the class buffs), runes, scrolls.
+-- Enhancement has no stone here: it isn't sure that a stone and the shaman's own weapon imbue go together.
+local WARRIOR_LEVEL, WARRIOR_RAID = { "food_str", "stone", "elixir_str", "potion_health" }, { "flask_dps", "elixir_str", "elixir_agi", "food_str", "stone", "potion_rage", "potion_health" }
+local HUNTER_LEVEL, HUNTER_RAID = { "food_agi", "elixir_agi", "potion_health", "potion_mana" }, { "flask_dps", "elixir_agi", "food_agi", "potion_mana", "potion_health" }
+local ROGUE_LEVEL, ROGUE_RAID = { "food_agi", "poison", "elixir_agi", "potion_health" }, { "flask_dps", "elixir_agi", "elixir_str", "food_agi", "poison", "potion_health" }
+local HEAL_LEVEL, HEAL_RAID = { "drink_heal", "oil_mana", "elixir_heal", "potion_mana" }, { "flask_mana", "elixir_heal", "elixir_mp5", "drink_heal", "oil_mana", "potion_mana", "potion_health" }
+local CASTER_LEVEL = { "food_spell", "oil_spell", "elixir_spell", "potion_mana", "potion_health" }
+local function CasterRaid(school)
+	return { "flask_spell", "elixir_spell", school, "food_spell", "oil_spell", "potion_mana", "potion_health" }
+end
+D.CONS_REC_LEVEL = {
+	arms = WARRIOR_LEVEL, fury = WARRIOR_LEVEL, protwar = { "food_sta", "stone", "elixir_def", "potion_health" },
+	holypal = HEAL_LEVEL, protpal = CASTER_LEVEL, shockadin = CASTER_LEVEL, ret = { "food_str", "stone", "elixir_str", "potion_health", "potion_mana" },
+	bm = HUNTER_LEVEL, mm = HUNTER_LEVEL, sv = { "food_agi", "stone", "elixir_agi", "potion_health", "potion_mana" },
+	assa = ROGUE_LEVEL, combat = ROGUE_LEVEL, sub = ROGUE_LEVEL,
+	disc = HEAL_LEVEL, holypri = HEAL_LEVEL, shadow = CASTER_LEVEL,
+	ele = CASTER_LEVEL, enh = { "food_str", "elixir_str", "potion_health", "potion_mana" }, restosha = HEAL_LEVEL,
+	arcane = CASTER_LEVEL, fire = CASTER_LEVEL, frost = CASTER_LEVEL, aff = CASTER_LEVEL, demo = CASTER_LEVEL, destro = CASTER_LEVEL,
+	balance = CASTER_LEVEL, cat = { "food_agi", "elixir_agi", "potion_health" }, bear = { "food_agi", "elixir_agi", "elixir_def", "potion_health" }, restodru = HEAL_LEVEL,
+}
+D.CONS_REC_RAID = {
+	arms = WARRIOR_RAID, fury = WARRIOR_RAID,
+	protwar = { "flask_tank", "elixir_def", "elixir_health", "food_sta", "stone", "potion_armor", "potion_free", "potion_health" },
+	holypal = HEAL_RAID,
+	protpal = { "flask_protpal", "elixir_spell", "elixir_health", "food_spell", "oil_spell", "potion_armor", "potion_free", "potion_mana", "potion_health" },
+	shockadin = CasterRaid("elixir_holy"), ret = { "flask_ret", "elixir_str", "elixir_agi", "food_str", "oil_spell", "potion_mana", "potion_health" },
+	bm = HUNTER_RAID, mm = HUNTER_RAID, sv = { "flask_dps", "elixir_agi", "food_agi", "stone", "potion_mana", "potion_health" },
+	assa = ROGUE_RAID, combat = ROGUE_RAID, sub = ROGUE_RAID,
+	disc = HEAL_RAID, holypri = HEAL_RAID, shadow = CasterRaid("elixir_shadow"),
+	ele = CasterRaid("elixir_nature"), enh = { "flask_spell", "elixir_str", "elixir_agi", "food_str", "potion_mana", "potion_health" }, restosha = HEAL_RAID,
+	arcane = CasterRaid("elixir_mp5"), fire = CasterRaid("elixir_fire"), frost = CasterRaid("elixir_frost"),
+	aff = CasterRaid("elixir_shadow"), demo = CasterRaid("elixir_shadow"), destro = CasterRaid("elixir_fire"), balance = CasterRaid("elixir_nature"),
+	cat = { "flask_feral", "elixir_agi", "elixir_str", "food_agi", "stone", "potion_health" },
+	bear = { "flask_feral", "elixir_agi", "elixir_def", "elixir_health", "food_agi", "potion_health" },
+	restodru = HEAL_RAID,
+}
+
 -- the kinds that take each other's place (asked in game): one at a time, shown together. The rest adds up.
 -- Checked on 2026-12-23: elixirs, Juju and scrolls are one per stat, with no battle or guardian elixirs; a single
 -- school's damage adds to spell damage; the staff scroll adds to the oil. cooldown: they don't replace each other,

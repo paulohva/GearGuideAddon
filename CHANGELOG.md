@@ -2,6 +2,14 @@
 
 All notable changes to Well Geared (called GearGuide before 1.3.0) are listed here.
 
+## 1.4.5
+
+- Consumables: what to have at least now stands out. A box on top lists it with what you have and what is missing: the
+  recommended minimum for your level while levelling (food, the weapon's stone or oil, the main elixir, potions), and
+  at 60 what to take to raids (a flask and the other elixirs too). The same ones have a star and come first in the list.
+- Fixed: the window could open with an empty Home tab, after scrolling down a longer tab and opening it again. If a tab
+  can't be drawn, it now says so.
+
 ## 1.4.4
 
 - Item stats: a few texts were read as a stat they aren't, which put wrong items in the suggestions. "Reduces the chance of

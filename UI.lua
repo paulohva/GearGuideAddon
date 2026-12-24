@@ -685,6 +685,40 @@ end
 -- one list, a line per kind of consumable (asked in game): what the character has with how many, or, when it has none,
 -- the best one and a low-cost one
 local function ConsName(c) return QualityColor(c.quality) .. (c.name or ("item " .. c.id)) .. "|r" end
+local STAR = "|TInterface\\TargetingFrame\\UI-RaidTargetingIcon_1:14:14|t "
+local ICON_REC = "Interface\\Icons\\INV_Misc_Bag_10"
+-- the ones to have at least, on top of the tab (asked in game): the minimum while levelling, what to take to raids at 60
+local function ConsRecommended(p, rows, stack, groups)
+	local list, have, raid = ns.ConsRecommended(p, rows, stack, groups)
+	if #list == 0 then return end
+	local lines = {}
+	for _, e in ipairs(list) do
+		local row, name = e.row, ns.ConsFamilyName(e.row.key)
+		if e.by then
+			lines[#lines + 1] = "|cff40ff40" .. name .. ":|r |cffd8d8d8" .. string.format(T("coberto por %s", "covered by %s"), ConsName(e.by.have[1])) .. "|r"
+		elseif e.ok then
+			local n = 0
+			for _, c in ipairs(row.have) do n = n + c.count end
+			lines[#lines + 1] = "|cff40ff40" .. name .. ":|r |cffd8d8d8" .. string.format(T("tem %d", "have %d"), n) .. "|r"
+		else
+			-- the minimum is the low-cost one when there is one; for raids, the best
+			local low = row.low and row.low.price and row.low
+			local c = not raid and low or row.best
+			local function Name(x) return ConsName(x) .. (x.price and ("  |cffffd100" .. ns.Money(x.price) .. "|r") or "") end
+			lines[#lines + 1] = "|cffff8040" .. name .. ":|r " .. Name(c) .. (raid and low and (T(" ou ", " or ") .. Name(low)) or "")
+		end
+	end
+	local all = have == #list
+	Item({
+		icon = ICON_REC, color = all and COLOR.good or COLOR.mid, state = all and CHECK or nil,
+		title = STAR .. (raid and T("Recomendado para levar às raides", "Recommended to take to raids") or string.format(T("Mínimo recomendado no nível %d", "Recommended minimum at level %d"), p.level))
+			.. "  |cffd8d8d8" .. string.format(T("tem %d de %d", "have %d of %d"), have, #list) .. "|r",
+		text = table.concat(lines, "\n"),
+		sub = raid and T("O resto da lista é um ganho a mais.", "The rest of the list is a bonus on top.")
+			or T("O resto da lista é um ganho a mais. Comida que deixa 'Bem alimentado' também dá 5% a mais de experiência ao matar.", "The rest of the list is a bonus on top. Food that gives Well Fed also gives 5% more experience from kills."),
+	})
+end
+
 -- covered: another one of its group, of which only one counts, is in the bags already
 local function ConsRow(row, covered)
 	local lines = {}
@@ -714,7 +748,7 @@ local function ConsRow(row, covered)
 	for _, c in ipairs(row.have) do n = n + c.count end
 	Item({
 		icon = ItemIcon(shown.id), link = shown.id, color = ok and COLOR.good or covered and COLOR.gray or COLOR.warn,
-		title = ns.ConsFamilyName(row.key) .. "  " .. (ok and ("|cff40ff40" .. string.format(T("tem %d", "have %d"), n) .. "|r")
+		title = (row.rec and STAR or "") .. ns.ConsFamilyName(row.key) .. "  " .. (ok and ("|cff40ff40" .. string.format(T("tem %d", "have %d"), n) .. "|r")
 			or covered and T("|cffa0a0a0opcional: já tem outro deste grupo|r", "|cffa0a0a0optional: you have another of this group|r")
 			or T("|cffff8040não tem|r", "|cffff8040none|r")),
 		text = table.concat(lines, "\n"),
@@ -807,6 +841,7 @@ local function ConsTab(p)
 	if not ns.HasPrices() then note = note .. " " .. T("Se você instalar o Auctionator, aparecem os preços e a opção de baixo custo.", "If you install Auctionator, prices and the low-cost option show up.") end
 	Section(string.format(T("Consumíveis para %s", "Consumables for %s"), p.spec.name), note .. "\n" .. D.CONS_NOTE)
 	if #rows == 0 then Empty(T("Nada para o seu nível ainda.", "Nothing for your level yet.")) end
+	ConsRecommended(p, rows, stack, groups)
 	-- what adds up first, then what takes each other's place, grouped (asked in game)
 	if #stack > 0 and #groups > 0 then SubSection(T("Somam entre si: pode usar todos", "These add up: use them all")) end
 	for _, row in ipairs(stack) do ConsRow(row) end
@@ -1053,10 +1088,20 @@ function Refresh()
 		else ConsTab(p) end
 	end)
 	drawing = false
-	if not ok then geterrorhandler()(err) end
+	if not ok then
+		geterrorhandler()(err)
+		-- the game hides errors by default: say it here, or the tab only looks empty
+		pcall(Item, { icon = ICON_QUESTION, color = COLOR.warn,
+			title = T("Não consegui montar esta aba", "This tab couldn't be drawn"),
+			text = T("Feche e abra a janela. Se continuar, este é o erro:", "Close and open the window. If it goes on, this is the error:"), sub = tostring(err) })
+	end
 	for i = used + 1, #rows do rows[i]:Hide() end
-	content:SetHeight(math.max(1, y + 8))
-	if scroll:GetVerticalScroll() > scroll:GetVerticalScrollRange() then scroll:SetVerticalScroll(0) end
+	local height = math.max(1, y + 8)
+	content:SetHeight(height)
+	-- a shorter list than before stays in view. By the height just set: the game's own scroll range is still the old
+	-- list's until the next frame, and the tab came up empty (seen in game)
+	local bottom = math.max(0, height - (scroll:GetHeight() or 0))
+	if scroll:GetVerticalScroll() > bottom then scroll:SetVerticalScroll(bottom) end
 	if again then
 		again = false
 		C_Timer.After(0, Refresh)
@@ -1124,6 +1169,7 @@ end
 
 function ns.Show(which)
 	if not window then Create() end
+	if which and which ~= tab then scroll:SetVerticalScroll(0) end
 	tab = which or tab
 	window:Show()
 	Refresh()
