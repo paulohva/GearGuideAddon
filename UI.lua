@@ -1,11 +1,12 @@
 -- Well Geared window: header (character, spec, hit/Defense against the cap) + tabs
 --   Início (what you have: swaps, enchants, worn) | Encantamentos | Equipamentos (upgrades) | Consumíveis |
---   Guia (where to go and what to do)
--- Works for a levelling character (its own stat order, items for the level, where to go) and at 60
+--   Score (this character's points: CharTab.lua)
+-- Works for a levelling character (its own stat order, items for the level) and at 60
 -- (raid caps, the spec's pre-raid and raid lists). Our own frames only; nothing of Blizzard's UI is touched.
 local _, ns = ...
 local D = ns.Data
 local T = ns.T
+local CS = ns.CS
 
 local window, header, scroll, content
 local tab = "gear"
@@ -756,77 +757,6 @@ local function ConsRow(row, covered)
 	})
 end
 
--- Guia: what isn't about one item (asked in game): what is left to do, where the upgrades are, and the dungeons,
--- vendors and reputations for the level
-local ICON_TODO, ICON_MAP = "Interface\\Icons\\INV_Misc_Note_01", "Interface\\Icons\\INV_Misc_Map_01"
-local GO_MAX, GO_ITEMS, LATER_MAX = 8, 3, 4
-local function GuideTab(p)
-	-- to do now
-	local todo = {}
-	local function Todo(title, text) todo[#todo + 1] = { icon = ICON_TODO, title = title, text = text, color = COLOR.good } end
-	if not ns.BankSeen() then
-		Todo(T("Abra o banco uma vez", "Open the bank once"), T("Assim o Início também conta o que está guardado.", "Then Home counts what's stored there too."))
-	end
-	local swaps = #ns.Swaps(p)
-	if swaps > 0 then
-		Todo(swaps == 1 and T("Troque 1 item que você já tem", "Swap in 1 item you already have")
-			or string.format(T("Troque %d itens que você já tem", "Swap in %d items you already have"), swaps), T("Estão no Início.", "They're on Home."))
-	end
-	local owned, bare = #ns.EnchantsOwned(p), 0
-	for _, e in ipairs(ns.Enchants(p)) do if e.link and e.state == "none" then bare = bare + 1 end end
-	if bare > 0 then
-		Todo(bare == 1 and T("Encante 1 espaço sem encantamento", "Enchant 1 slot that has none")
-			or string.format(T("Encante %d espaços sem encantamento", "Enchant %d slots that have none"), bare),
-			owned > 0 and string.format(T("Para %d você já tem o necessário (no Início); os outros estão na aba Encantamentos.", "You already have what %d need (on Home); the others are on the Enchants tab."), owned)
-				or T("O melhor e o de baixo custo de cada um estão na aba Encantamentos.", "The best and the low-cost one of each are on the Enchants tab."))
-	end
-	local t05 = 0
-	for _, r in ipairs(ns.T05Set(p)) do if not r.hidden then t05 = t05 + 1 end end
-	if t05 > 0 then
-		Todo(string.format(T("Conjunto T0.5: faltam %d peças", "Tier 0.5 set: %d pieces to go"), t05), T("A cadeia de missões e o T0 que cada parte pede estão na aba Equipamentos.", "The questline and the Tier 0 piece each part takes are on the Gear tab."))
-	end
-	Section(T("O que fazer agora", "What to do now"))
-	for _, o in ipairs(todo) do Item(o) end
-	if #todo == 0 then Empty(T("Tudo em dia com o que você tem.", "All done with what you have.")) end
-
-	-- where the upgrades are
-	local list, _, waiting = ns.Upgrades(p)
-	local go = ns.WhereToGo(list)
-	Section(T("Onde estão as suas melhorias", "Where your upgrades are"),
-		string.format(T("Lugares e reputações com itens melhores que os seus para %s, do maior ganho ao menor. Cada item está na aba Equipamentos.",
-			"Places and reputations with better items than yours for %s, biggest gain first. Each item is on the Gear tab."), p.spec.name))
-	for i, g in ipairs(go) do
-		if i > GO_MAX then break end
-		local names = {}
-		for k, u in ipairs(g.items) do
-			if k > GO_ITEMS then break end
-			names[#names + 1] = ItemName(u.id) .. " |cffa0a0a0(" .. ns.SlotLabel(u) .. ")|r"
-		end
-		local more = #g.items - #names
-		Item({
-			icon = ICON_MAP, color = COLOR.mid, state = Gain(g.items[1].pct),
-			title = g.rep and (T("Reputação: ", "Reputation: ") .. RepColored(g.items[1].id, g.place)) or g.place,
-			text = table.concat(names, ", ") .. (more > 0 and string.format(T(" e mais %d", " and %d more"), more) or ""),
-		})
-	end
-	if waiting > 0 then
-		Empty(string.format(T("Esperando o jogo mandar %d itens...", "Waiting for the game to send %d items..."), waiting))
-	elseif #go == 0 then
-		Empty(T("Nenhum lugar das listas melhora o que você usa agora.", "No place on the lists improves what you wear now."))
-	end
-
-	-- the level's dungeons, vendors and reputations
-	local hints, later = ns.WhereHints(p.level, p)
-	Section(string.format(T("Onde ir no nível %d", "Where to go at level %d"), p.level),
-		T("Masmorras, vendedores e reputações do Forever para a sua faixa de nível.", "Forever's dungeons, vendors and reputations for your level range."))
-	for _, h in ipairs(hints) do Item({ icon = ICON_MAP, text = h, color = COLOR.easy }) end
-	if #hints == 0 then Empty(T("Nada específico para este nível: missões e masmorras da zona.", "Nothing specific for this level: zone quests and dungeons.")) end
-	if #later > 0 then
-		Section(T("Mais à frente", "Later on"))
-		for i = 1, math.min(LATER_MAX, #later) do Item({ icon = ICON_MAP, text = later[i], color = COLOR.gray }) end
-	end
-end
-
 local function ConsTab(p)
 	local rows, later, waiting, total = ns.Consumables(p)
 	if ItemsLoading("cons", p, waiting, total, T("Carregando consumíveis...", "Loading consumables..."),
@@ -1046,12 +976,12 @@ end
 ----------------------------------------------------------------------------------------------------
 -- window
 
-local TABS = { "gear", "enchants", "upgrades", "cons", "guide" }
+local TABS = { "gear", "enchants", "upgrades", "cons", "score" }
 local function TabLabel(key)
 	if key == "gear" then return T("Início", "Home") end
 	if key == "upgrades" then return T("Equipamentos", "Gear") end
 	if key == "enchants" then return T("Encantamentos", "Enchants") end
-	if key == "guide" then return T("Guia", "Guide") end
+	if key == "score" then return "Score" end
 	return T("Consumíveis", "Consumables")
 end
 
@@ -1080,15 +1010,17 @@ function Refresh()
 	drawing = true
 	ns.debug.redraws = ns.debug.redraws + 1
 	used, y = 0, 4
+	CS.HideAll()
 	local ok, err = pcall(function()
 		if tab == "gear" then GearTab(p)
 		elseif tab == "upgrades" then UpgradesTab(p)
 		elseif tab == "enchants" then EnchantTab(p)
-		elseif tab == "guide" then GuideTab(p)
+		elseif tab == "score" then y = CS.Draw(content)
 		else ConsTab(p) end
 	end)
 	drawing = false
 	if not ok then
+		CS.HideAll()
 		geterrorhandler()(err)
 		-- the game hides errors by default: say it here, or the tab only looks empty
 		pcall(Item, { icon = ICON_QUESTION, color = COLOR.warn,
@@ -1108,6 +1040,17 @@ function Refresh()
 	end
 end
 ns.Refresh = Refresh
+
+-- opens a tab at its top; the score is read again when its tab opens
+local function OpenTab(key)
+	if key ~= tab then scroll:SetVerticalScroll(0) end
+	tab = key
+	if key == "score" then CS.Scan(true) end
+	Refresh()
+end
+
+function CS.IsShown() return window ~= nil and window:IsShown() and tab == "score" end
+function CS.OnChanged() if CS.IsShown() then Refresh() end end
 
 local function Create()
 	window = CreateFrame("Frame", "WellGearedFrame", UIParent, "ButtonFrameTemplate")
@@ -1138,7 +1081,7 @@ local function Create()
 		local b = CreateFrame("Button", nil, window, "UIPanelButtonTemplate")
 		b:SetSize(138, 24)
 		if last then b:SetPoint("LEFT", last, "RIGHT", 6, 0) else b:SetPoint("TOPLEFT", window, "TOPLEFT", 14, -116) end
-		b:SetScript("OnClick", function() tab = key scroll:SetVerticalScroll(0) Refresh() end)
+		b:SetScript("OnClick", function() scroll:SetVerticalScroll(0) OpenTab(key) end)
 		tabButtons[key] = b
 		last = b
 	end
@@ -1169,10 +1112,8 @@ end
 
 function ns.Show(which)
 	if not window then Create() end
-	if which and which ~= tab then scroll:SetVerticalScroll(0) end
-	tab = which or tab
 	window:Show()
-	Refresh()
+	OpenTab(which or tab)
 end
 
 function ns.Toggle(which)
@@ -1416,7 +1357,7 @@ local COMMAND = {
 	[""] = "gear", inicio = "gear", ["início"] = "gear", home = "gear",
 	equipamentos = "upgrades", equipamento = "upgrades", gear = "upgrades", melhorias = "upgrades", upgrades = "upgrades",
 	encantamentos = "enchants", enchants = "enchants",
-	guia = "guide", guide = "guide",
+	score = "score", pontos = "score", points = "score",
 	consumiveis = "cons", ["consumíveis"] = "cons", consumables = "cons",
 	spec = "spec", especializacao = "spec", ["especialização"] = "spec",
 	stats = "stats", atributos = "stats",
@@ -1435,8 +1376,10 @@ SlashCmdList.WELLGEARED = function(msg)
 	local arg = (rest or ""):lower()
 	if cmd == "gear" then
 		ns.Toggle("gear")
-	elseif cmd == "upgrades" or cmd == "enchants" or cmd == "cons" or cmd == "guide" then
+	elseif cmd == "upgrades" or cmd == "enchants" or cmd == "cons" then
 		ns.Show(cmd)
+	elseif cmd == "score" then
+		if not CS.Command(rest) then ns.Show("score") end
 	elseif cmd == "spec" then
 		local _, class = UnitClass("player")
 		if arg == "auto" or arg == "automatico" or arg == "automático" then
@@ -1493,7 +1436,7 @@ SlashCmdList.WELLGEARED = function(msg)
 		print(string.format(T("Well Geared: idioma %s. /wellgeared idioma pt, en ou auto (o do jogo).", "Well Geared: language %s. /wellgeared language pt, en or auto (the game's)."),
 			ns.lang == "en" and "English" or "português (Brasil)"))
 	else
-		print(T("Well Geared: /wellgeared (início) | encantamentos | equipamentos | consumiveis | guia | spec [nome|auto] | stats [link] | porque <item> | verificar | minimap | idioma [pt|en|auto] | opcoes",
-			"Well Geared: /wellgeared (home) | enchants | gear | consumables | guide | spec [name|auto] | stats [link] | why <item> | verify | minimap | language [pt|en|auto] | options"))
+		print(T("Well Geared: /wellgeared (início) | encantamentos | equipamentos | consumiveis | score | spec [nome|auto] | stats [link] | porque <item> | verificar | minimap | idioma [pt|en|auto] | opcoes",
+			"Well Geared: /wellgeared (home) | enchants | gear | consumables | score | spec [name|auto] | stats [link] | why <item> | verify | minimap | language [pt|en|auto] | options"))
 	end
 end

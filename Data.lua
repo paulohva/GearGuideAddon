@@ -959,33 +959,3 @@ D.CONS_GROUP = {
 
 D.CONS_NOTE = P("O que está em 'Só um por vez' não soma: vale o mais forte. O resto soma. O 2% de crítico dos elixires conta uma vez só, e um bônus de classe do mesmo atributo não soma com elixir nem pergaminho. Bônus de mundo não valem dentro das raides.",
 	"What is under 'One at a time' doesn't add up: the strongest counts. The rest does. The elixirs' 2% crit counts only once, and a class buff of the same stat doesn't add to an elixir or scroll. World buffs don't work inside the raids.")
-
-----------------------------------------------------------------------------------------------------
--- where to look while levelling. Shown by level. set: the
--- dungeon's set, added only for the classes (or the role) it is for
-
-D.WHERE = {
-	{ from = 13, to = 18, text = P("Masmorra nova Hall of Thanes (13 a 18)", "New dungeon Hall of Thanes (13 to 18)") },
-	{ from = 15, to = 20, text = P("Masmorra nova Ruins of Lordaeron (15 a 20)", "New dungeon Ruins of Lordaeron (15 to 20)"),
-		set = { role = "heal", text = P("conjunto Rotmender's Raiment (pano, cura)", "Rotmender's Raiment set (cloth, healing)") } },
-	{ from = 18, to = 60, pvp = true, text = P("Ravina Brado Guerreiro: os itens de reputação vêm em versões de nível 18, 28, 38, 48 e 58", "Warsong Gulch: reputation items come in level 18, 28, 38, 48 and 58 versions") },
-	{ from = 20, to = 29, text = P("Steamwheedle em Vila Catraca (Winklespark): itens de nível 20 por ouro", "Steamwheedle in Ratchet (Winklespark): level 20 items for gold") },
-	{ from = 24, to = 29, text = P("Masmorra nova Excavation Site: Wetlands (24 a 29)", "New dungeon Excavation Site: Wetlands (24 to 29)") },
-	{ from = 28, to = 33, text = P("Masmorra nova City of Dalaran (28 a 33)", "New dungeon City of Dalaran (28 to 33)"),
-		set = { classes = { MAGE = true, WARLOCK = true }, text = P("conjunto Violet Sorcerer's Vestments (mago e bruxo)", "Violet Sorcerer's Vestments (mage and warlock)") } },
-	{ from = 28, to = 60, pvp = true, text = P("Bacia Arathi: cintos, botas e ombros por faixa de nível (28, 38, 48, 58)", "Arathi Basin: belts, boots and shoulders per level bracket (28, 38, 48, 58)") },
-	{ from = 30, to = 39, text = P("Steamwheedle em Angra do Butim (Gezzy Gunkgear): itens de nível 30", "Steamwheedle in Booty Bay (Gezzy Gunkgear): level 30 items") },
-	{ from = 30, to = 40, text = P("Kirin Tor e Earthen Ring (Horda): receitas Azure / Cloudy de nível 30 (Amistoso)", "Kirin Tor and Earthen Ring (Horde): level 30 Azure / Cloudy recipes (Friendly)") },
-	{ from = 35, to = 40, text = P("Masmorra nova The Drowned City (35 a 40)", "New dungeon The Drowned City (35 to 40)") },
-	{ from = 40, to = 49, text = P("Steamwheedle em Geringontzan (Rettrick) e Powderfuse (Friz Frazzlespark): itens de nível 40", "Steamwheedle in Gadgetzan (Rettrick) and Powderfuse (Friz Frazzlespark): level 40 items") },
-	{ from = 40, to = 55, text = P("Masmorra nova Krol'dok Stronghold (40 a 55)", "New dungeon Krol'dok Stronghold (40 to 55)"),
-		set = { classes = { WARRIOR = true, PALADIN = true }, text = P("conjunto Krol'dok Battlegear (guerreiro e paladino)", "Krol'dok Battlegear (warrior and paladin)") } },
-	{ from = 48, to = 53, text = P("Masmorra nova Alcaz Island Prison (48 a 53)", "New dungeon Alcaz Island Prison (48 to 53)"),
-		set = { classes = { ROGUE = true, DRUID = true }, specs = { cat = true, bear = true, rogue = true }, text = P("conjunto Defias Enforcer's Garb (ladino e druida feral)", "Defias Enforcer's Garb (rogue and feral druid)") } },
-	{ from = 48, to = 60, text = P("Darkspear Raiders / Theramore: anéis e colares de nível 48 e 58 (Amistoso, Honrado), armas (Reverenciado), ombros e luvas épicos (Exaltado)", "Darkspear Raiders / Theramore: level 48 and 58 rings and necks (Friendly, Honored), weapons (Revered), epic shoulders and gloves (Exalted)") },
-	{ from = 50, to = 60, text = P("Steamwheedle em Visteterna (Zippie Fizzbolt): itens de nível 50 e berloques", "Steamwheedle in Everlook (Zippie Fizzbolt): level 50 items and trinkets") },
-	{ from = 54, to = 60, text = P("Mount Hyjal: missão Work Well Done (nível 54) dá colar, anéis, ombros, braçadeiras ou cinto", "Mount Hyjal: the quest Work Well Done (level 54) gives a neck, rings, shoulders, bracers or belt") },
-	{ from = 55, to = 60, text = P("Masmorras novas Blackmaw Hold (55 a 60) e The Shaper's Terrace (58 a 60)", "New dungeons Blackmaw Hold (55 to 60) and The Shaper's Terrace (58 to 60)") },
-	{ from = 60, to = 60, text = P("Pix Xizzix (Angra do Butim) troca Tarnished Undermine Real por cintos, anéis, capas, berloques e relíquias de cada especialização", "Pix Xizzix (Booty Bay) trades Tarnished Undermine Real for each spec's belts, rings, cloaks, trinkets and relics") },
-	{ from = 60, to = 60, text = P("The Watchers (Nelanna Keeneye, Hibérnia): um anel a cada nível de reputação (corpo a corpo, magia, cura, tanque)", "The Watchers (Nelanna Keeneye, Winterspring): a ring at every standing (melee, caster, healer, tank)") },
-}

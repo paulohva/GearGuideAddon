@@ -26,8 +26,9 @@ what is in your bags and bank, your class, level and talents, and shows:
 - **Options** (the gear at the top right of the window): how many levels above and below yours the Gear tab suggests
   items for, while levelling.
 - **Tanks:** a box next to the spec uses the damage stats (Fury, Retribution or cat) and keeps the shield.
-- **Guide:** what is left to do, the places and reputations with the most upgrades for you, and the dungeons,
-  vendors and reputations for your level and the next ones.
+- **Score:** your character in one number, and where it comes from: gear and tier pieces, raids and level 60 dungeons
+  (points the first time, every run counted), professions, reputations, Legacy, PvP, time played, gold. The account's
+  score at the top adds up the characters you have logged into.
 
 The spec comes from your talents; choose another one with the button at the top or `/wellgeared spec`.
 While levelling, items are weighed by the levelling stat order (weapon damage, Strength, attack power...), with no hit
@@ -39,11 +40,12 @@ estimate from each spec's stat priority.
 ## Commands
 
 - `/wellgeared`: open or close (also from the minimap's addon menu)
-- `/wellgeared encantamentos` | `enchants`, `equipamentos` | `gear`, `consumiveis` | `consumables`, `guia` | `guide`
+- `/wellgeared encantamentos` | `enchants`, `equipamentos` | `gear`, `consumiveis` | `consumables`, `score`
 - `/wellgeared spec [name|auto]`: choose the spec, or follow the talents
 - `/wellgeared stats [item link]`: what the addon reads from an item (all worn items without a link)
 - `/wellgeared porque` | `why` `<item number or link>`: why an item is or isn't on the Gear tab
 - `/wellgeared verificar` | `verify`: checks every item and spell number in the data against the game
+- `/wellgeared score forget <name surname>`: a character you deleted no longer counts in the account's score
 - `/wellgeared minimap`: show or hide the minimap button (click: home, right-click: gear, drag to move)
 - `/wellgeared idioma` | `language` `pt` | `en` | `auto`
 - `/wellgeared opcoes` | `options`: the options page (item levels, minimap button, PvP items, language), also under Options > AddOns

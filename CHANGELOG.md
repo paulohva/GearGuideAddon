@@ -2,6 +2,16 @@
 
 All notable changes to Well Geared (called GearGuide before 1.3.0) are listed here.
 
+## 1.5.0
+
+- New Score tab: your character in one number and where it comes from: gear, Tier 0 to Tier 3 pieces, raids, level 60
+  dungeons, professions, reputations, Legacy, PvP, time played, gold and riding. A raid or dungeon gives its points the
+  first time only; how many times you did it is still shown. The Legacy bar fills up to all the points there are (65).
+- The account's score is at the top of that tab: the sum of the characters you have logged into, with Legacy counted once.
+  `/wellgeared score forget <name surname>` takes out a character you deleted.
+- The Guide tab is gone: what it said is on the Home, Enchants and Gear tabs.
+- Fixed: two characters with the same first name shared the chosen spec, the bank and the hidden Tier 0.5 pieces.
+
 ## 1.4.5
 
 - Consumables: what to have at least now stands out. A box on top lists it with what you have and what is missing: the
