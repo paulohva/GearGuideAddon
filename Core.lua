@@ -408,7 +408,7 @@ local function ScanBags(bagIDs)
 	return gear, counts
 end
 
-local function BankBagIDs()
+function ns.BankBagIDs()
 	local ids = {}
 	local charType = Enum and Enum.BankType and Enum.BankType.Character
 	if C_Bank and C_Bank.FetchPurchasedBankTabData and charType then
@@ -436,7 +436,7 @@ ns.ScanCharacter = ScanCharacter
 
 local function ScanBank()
 	if not me or not bankOpen then return end
-	local gear, counts = ScanBags(BankBagIDs())
+	local gear, counts = ScanBags(ns.BankBagIDs())
 	me.bank = { gear = gear, counts = counts, t = time() }
 end
 
@@ -497,8 +497,23 @@ local function ItemArrived(id, success)
 	end)
 end
 
+-- the character's entry: by GUID, because two characters can have the same first name and the realm's name is empty on
+-- Forever (seen in game: two of them shared the spec and the bank). Up to 1.4.5 the key was "name-realm": that entry goes
+-- to the character of that name whose level is the one it had; another one starts clean and leaves it there.
+local function FindCharacter()
+	local old = (Plain(UnitName("player")) or "?") .. "-" .. (GetRealmName() or "")
+	myKey = Plain(UnitGUID("player")) or old
+	local entry = db.chars[old]
+	if not db.chars[myKey] and entry and (entry.level or 0) == (UnitLevel("player") or 0) then
+		db.chars[myKey], db.chars[old] = entry, nil
+	end
+	db.chars[myKey] = db.chars[myKey] or {}
+	me = db.chars[myKey]
+end
+
 local f = CreateFrame("Frame")
 f:RegisterEvent("ADDON_LOADED")
+f:RegisterEvent("PLAYER_LOGIN")
 f:SetScript("OnEvent", function(self, event, arg1, arg2)
 	if event == "ADDON_LOADED" then
 		if arg1 ~= ADDON_NAME then return end
@@ -509,9 +524,6 @@ f:SetScript("OnEvent", function(self, event, arg1, arg2)
 		if db.settings.lang ~= "pt" and db.settings.lang ~= "en" then db.settings.lang = nil end
 		ns.lang = db.settings.lang or ns.ClientLanguage()
 		ns.ApplyLanguage(D)
-		myKey = (UnitName("player") or "?") .. "-" .. (GetRealmName() or "")
-		db.chars[myKey] = db.chars[myKey] or {}
-		me = db.chars[myKey]
 		for _, e in ipairs({
 			"PLAYER_ENTERING_WORLD", "PLAYER_LEVEL_UP", "BAG_UPDATE_DELAYED", "PLAYER_EQUIPMENT_CHANGED",
 			"BANKFRAME_OPENED", "BANKFRAME_CLOSED", "PLAYERBANKSLOTS_CHANGED", "GET_ITEM_INFO_RECEIVED",
@@ -522,6 +534,8 @@ f:SetScript("OnEvent", function(self, event, arg1, arg2)
 		end
 		self:UnregisterEvent("ADDON_LOADED")
 		for _, fn in ipairs(readyCallbacks) do pcall(fn) end
+	elseif event == "PLAYER_LOGIN" then
+		if db then FindCharacter() end
 	elseif event == "GET_ITEM_INFO_RECEIVED" then
 		ItemArrived(arg1, arg2)
 	elseif event == "BANKFRAME_OPENED" then

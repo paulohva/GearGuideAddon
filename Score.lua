@@ -589,29 +589,6 @@ function ns.T05Set(p)
 	return rows, waiting
 end
 
--- the "where to look" hints for this level (battlegrounds only when PvP items are on)
--- (a dungeon's set is named only to the classes or role it is for: a warrior was told about a mage set)
-local function SetFor(set, p)
-	if not (set and p and p.spec) then return false end
-	if set.role and p.spec.role ~= set.role then return false end
-	if set.classes and not set.classes[p.class] then return false end
-	if set.specs and p.class == "DRUID" and not set.specs[p.spec.key] then return false end
-	return true
-end
-
--- second result: the next ones, for later levels
-function ns.WhereHints(level, p)
-	local out, later = {}, {}
-	local pvp = ns.PvPOn()
-	for _, h in ipairs(D.WHERE) do
-		if level <= h.to and (pvp or not h.pvp) then
-			local list = level >= h.from - 3 and out or later
-			list[#list + 1] = h.text .. (SetFor(h.set, p) and (": " .. h.set.text) or "")
-		end
-	end
-	return out, later
-end
-
 -- the place (D.Z) named first in a "where to get it" text ("Everlook (Winterspring)" before "Winterspring"), and the
 -- text without it when it stands alone there ("Herod, Scarlet Monastery (Armory)": "Herod"); nil when there is none
 function ns.PlaceIn(text)
@@ -627,35 +604,6 @@ function ns.PlaceIn(text)
 		text = text:gsub("^ ", "")
 	end
 	return place, text
-end
-
--- the places and reputations that give the most upgrades (list from ns.Upgrades, biggest gain first), one row each:
--- { place = name } or { rep = D.REP_NEED entry, place = the item's "where to get it" }, items = the upgrades there. In the order
--- of each place's biggest gain. Auction house, crafted and Tier 0.5 items aren't in a place to go to.
-local NOWHERE = { world = true, craft = true, t05 = true }
-function ns.WhereToGo(list)
-	local out, byKey = {}, {}
-	for _, u in ipairs(list) do
-		local src = u.item.src
-		local need = D.REP_NEED and D.REP_NEED[u.id]
-		local key, place
-		if need then
-			key, place = "rep" .. need.faction .. ":" .. need.standing, src.text
-		elseif not NOWHERE[src.kind] then
-			place = ns.PlaceIn(src.text)
-			key = place
-		end
-		if key then
-			local row = byKey[key]
-			if not row then
-				row = { place = place, rep = need, items = {} }
-				byKey[key] = row
-				out[#out + 1] = row
-			end
-			row.items[#row.items + 1] = u
-		end
-	end
-	return out
 end
 
 ----------------------------------------------------------------------------------------------------

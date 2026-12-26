@@ -30,13 +30,17 @@ Open an issue and include:
 | File | Purpose |
 |---|---|
 | `Locale.lua` | Portuguese and English: `ns.T(pt, en)` in code, `ns.P(pt, en)` pairs in the data |
-| `Data.lua` | Hand-written data: places, specs (stat weights, hit and Defense caps), enchants, consumables, where-to-look hints |
+| `Data.lua` | Hand-written data: places, specs (stat weights, hit and Defense caps), enchants, consumables |
 | `Items.lua` | **Generated**: the items of every spec's lists, with where to get them |
 | `Leveling.lua` | Hand-written: items for the way up, reputation and PvP items |
 | `Recipes.lua` | **Generated**: skill, recipe and reagents of crafted items and enchants, enchant scrolls |
 | `Core.lua` | Reads the character (class, level, talents, worn items, bags, bank) and the stats of any item |
 | `Score.lua` | How good an item is for the spec, swaps, upgrades, enchants, consumables, professions |
 | `Prices.lua` | Auctionator prices |
+| `CharTables.lua` | **Generated**: tier pieces, reputations, Legacy and exploration achievements for the Score tab |
+| `CharData.lua` | Hand-written: what counts in the score and for how much |
+| `CharScan.lua` | Reads what the score needs and keeps it per character |
+| `CharPoints.lua`, `CharTab.lua` | The points, and the Score tab |
 | `UI.lua` | The window, its tabs, the minimap button and the `/wellgeared` commands |
 
 The generated files are rebuilt by scripts kept outside this repository; change them by hand only for a
