@@ -1,5 +1,5 @@
 -- Score tab: this character's score, the main numbers, where the points come from and the details, with the
--- account's score at the top as a number only (asked in game: another character's details are seen on it).
+-- account's score at the top as a number, each character's on hover (another one's details are seen on it).
 -- UI.lua calls CS.Draw(content) to draw it (it returns the height) and CS.HideAll() for the other tabs.
 local _, ns = ...
 local T = ns.T
@@ -46,8 +46,10 @@ end
 
 local function Width() return content:GetWidth() end
 
--- this character's score, large, and the account's on the right
-local function Heading(total, account, count)
+local TIP_MAX = 10 -- characters listed in the account's tooltip
+
+-- this character's score, large, and the account's on the right (hover: each character's score)
+local function Heading(total, account, list)
 	local f = Take("heading", function()
 		local f = CreateFrame("Frame", nil, content)
 		f.score = Text(f, "GameFontNormalLarge")
@@ -60,7 +62,13 @@ local function Heading(total, account, count)
 		f:EnableMouse(true)
 		f:SetScript("OnEnter", function(self)
 			GameTooltip:SetOwner(self, "ANCHOR_CURSOR")
-			GameTooltip:SetText(self.tip, 1, 1, 1, 1, true)
+			GameTooltip:SetText(T("Personagens", "Characters"))
+			for i = 1, math.min(#self.list, TIP_MAX) do
+				local c = self.list[i]
+				local color = c.classFile and RAID_CLASS_COLORS and RAID_CLASS_COLORS[c.classFile]
+				local name = color and color.colorStr and ("|c" .. color.colorStr .. c.name .. "|r") or c.name
+				GameTooltip:AddDoubleLine(name, CS.Thousands(c.total), 1, 1, 1, 1, 0.82, 0)
+			end
 			GameTooltip:Show()
 		end)
 		f:SetScript("OnLeave", function() GameTooltip:Hide() end)
@@ -69,8 +77,7 @@ local function Heading(total, account, count)
 	f.score:SetText(CS.Thousands(total))
 	f.label:SetText(T("pontos deste personagem", "this character's points"))
 	f.account:SetText("|cffffffff" .. T("Conta:", "Account:") .. "|r " .. CS.Thousands(account))
-	f.tip = string.format(T("A conta soma os personagens em que você já entrou com o Well Geared: %d até agora. Os detalhes de cada um aparecem ao entrar nele.",
-		"The account adds up the characters you have logged into with Well Geared: %d so far. Each one's details show when you log into it."), count)
+	f.list = list
 	Put(f, 0, Width(), 48)
 	y = y + 54
 end
@@ -254,7 +261,7 @@ local function Page(c)
 		{ tostring(s.dungeons.runs), T("masmorras 60", "60 dungeons") },
 		{ tostring(s.raids.runs), T("raides", "raids") },
 		{ string.format("%d/%d", CS.Legacy()), "Legacy" },
-		{ CS.Gold(c.money), T("ouro", "gold") },
+		{ c.earned and c.earned.total and CS.Gold(c.earned.total) or "?", T("ouro ganho", "gold earned") },
 	})
 
 	Title(T("De onde vêm os pontos", "Where the points come from"))

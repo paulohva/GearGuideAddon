@@ -25,6 +25,23 @@ local function Number(v)
 	return tonumber(v)
 end
 
+-- a gold statistic is a text with the coins' icons ("12|T...UI-GoldIcon...|t 34|T...UI-SilverIcon...|t"): in copper
+local function Money(v)
+	v = Plain(v)
+	if type(v) ~= "string" then return tonumber(v) end
+	v = v:gsub("(%d)[%.,](%d%d%d)", "%1%2")
+	local total, amounts = nil, {}
+	for amount, icon in v:gmatch("(%d+)%s*|[TA](.-)|[ta]") do
+		icon = icon:lower()
+		local unit = icon:find("gold") and 10000 or icon:find("silver") and 100 or icon:find("copper") and 1
+		amounts[#amounts + 1] = tonumber(amount)
+		if unit then total = (total or 0) + tonumber(amount) * unit end
+	end
+	if not total and #amounts == 3 then total = amounts[1] * 10000 + amounts[2] * 100 + amounts[3] end
+	return total
+end
+CS.Money = Money
+
 function CS.Store() return store end
 function CS.Me() return me end
 
@@ -169,6 +186,11 @@ local function ScanStatistics()
 		if value and value > (me.stats[id] or 0) then me.stats[id] = value end
 	end
 	for _, id in pairs(CS.STAT) do Read(id) end
+	me.earned = me.earned or {}
+	for key, id in pairs(CS.GOLD_STAT) do
+		local copper = Money((Try(GetStatistic, id)))
+		if copper and copper > (me.earned[key] or 0) then me.earned[key] = copper end
+	end
 	for _, id in ipairs(CS.RECIPE_STATS) do Read(id) end
 	for _, list in ipairs({ CS.DUNGEONS, CS.RAIDS }) do
 		for _, d in ipairs(list) do

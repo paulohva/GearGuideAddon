@@ -26,9 +26,9 @@ what is in your bags and bank, your class, level and talents, and shows:
 - **Options** (the gear at the top right of the window): how many levels above and below yours the Gear tab suggests
   items for, while levelling.
 - **Tanks:** a box next to the spec uses the damage stats (Fury, Retribution or cat) and keeps the shield.
-- **Score:** your character in one number, and where it comes from: gear and tier pieces, raids and level 60 dungeons
-  (points the first time, every run counted), professions, reputations, Legacy, PvP, time played, gold. The account's
-  score at the top adds up the characters you have logged into.
+- **Score:** your character in one number, and where it comes from: the gear you wear, raids and level 60 dungeons
+  (points the first time, every run counted), professions, reputations, Legacy, PvP, time played, gold earned. The account's
+  score at the top adds up the characters you have logged into; hover it for each one's.
 
 The spec comes from your talents; choose another one with the button at the top or `/wellgeared spec`.
 While levelling, items are weighed by the levelling stat order (weapon damage, Strength, attack power...), with no hit

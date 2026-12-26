@@ -2,7 +2,7 @@
 --   CS.CharScore(c)   { total, sections = { { key, label, points, max, lines = { { text, value, points } } } }, byKey,
 --                     gear }; max: the most points the section can give, when that is known
 --   CS.AccountScore() the sum of every character seen, with the Legacy points (the account's, in
---                     every character's score) counted once; second result: how many characters
+--                     every character's score) counted once; second result: the characters
 local _, ns = ...
 local T = ns.T
 local CS = ns.CS
@@ -44,14 +44,17 @@ end
 ----------------------------------------------------------------------------------------------------
 -- gear
 
--- every different tier piece and spare epic or legendary of the character: worn, in the bags and in the bank
+local function Tier(item) return CS.TIER_ITEMS[item.id] or CS.TIER_SETS[item.set or 0] end
+
+-- every different tier piece and spare epic or legendary of the character: worn, in the bags and in the bank (shown;
+-- only what is worn gives points)
 function CS.Gear(c)
 	local g = { tier = {}, spare = {}, worn = {} }
 	local seen = {}
 	local function Own(item, worn)
 		if seen[item.id] then return end
 		seen[item.id] = true
-		local tier = CS.TIER_ITEMS[item.id] or CS.TIER_SETS[item.set or 0]
+		local tier = Tier(item)
 		if tier then g.tier[tier] = (g.tier[tier] or 0) + 1 end
 		if not worn and not tier and (item.q == 4 or item.q == 5) then g.spare[#g.spare + 1] = item end
 	end
@@ -102,19 +105,15 @@ function CS.CharScore(c)
 	for _, item in ipairs(c.worn or {}) do if item.slot == 17 then offhand = true end end
 	for _, item in ipairs(c.worn or {}) do
 		-- a two-handed weapon fills both hands
-		worn = worn + (item.lvl or 0) * (W.quality[item.q] or 0) * ((item.two and not offhand) and 2 or 1)
+		worn = worn + (item.lvl or 0) * (W.tierQuality[Tier(item)] or W.quality[item.q] or 0) * ((item.two and not offhand) and 2 or 1)
 	end
 	local parts = {}
 	for q = 5, 0, -1 do if g.worn[q] then parts[#parts + 1] = g.worn[q] .. " " .. QualityName(q) end end
 	Line(s, T("Equipado", "Worn"), #parts > 0 and table.concat(parts, ", ") or T("nada", "nothing"), worn)
 	for _, tier in ipairs(CS.TIERS) do
 		local n = g.tier[tier]
-		if n then Line(s, string.format(T("Peças %s", "%s pieces"), CS.TIER_NAME[tier]), tostring(n), n * W.tier[tier]) end
+		if n then Line(s, string.format(T("Peças %s, com bolsas e banco", "%s pieces, with bags and bank"), CS.TIER_NAME[tier]), tostring(n)) end
 	end
-	local epics, legendaries = 0, 0
-	for _, item in ipairs(g.spare) do if item.q == 5 then legendaries = legendaries + 1 else epics = epics + 1 end end
-	if epics > 0 then Line(s, T("Outros épicos nas bolsas e no banco", "Other epics in the bags and the bank"), tostring(epics), epics * W.spareEpic) end
-	if legendaries > 0 then Line(s, T("Lendários nas bolsas e no banco", "Legendaries in the bags and the bank"), tostring(legendaries), legendaries * W.spareLegendary) end
 	if not c.bank then Line(s, T("Banco ainda não lido: abra o banco uma vez neste personagem", "Bank not read yet: open the bank once on this character")) end
 
 	-- a dungeon or raid gives its points once, the first time; the repeats are only counted
@@ -169,7 +168,19 @@ function CS.CharScore(c)
 	if Stat("bgPlayed") > 0 then Line(s, T("Campos de batalha (vitórias)", "Battlegrounds (won)"), string.format("%d (%d)", Stat("bgPlayed"), Stat("bgWon"))) end
 
 	s = Section("other", T("Ouro, montaria e mundo", "Gold, riding and the world"))
-	Line(s, T("Ouro", "Gold"), CS.Gold(c.money), W.gold * math.sqrt((c.money or 0) / 10000))
+	Line(s, T("Ouro", "Gold"), CS.Gold(c.money))
+	local earned = c.earned or {}
+	for _, e in ipairs({
+		{ "total", T("Ouro ganho até hoje", "Gold earned so far") },
+		{ "loot", T("Ouro ganho: saques", "Gold earned: loot") },
+		{ "quests", T("Ouro ganho: missões", "Gold earned: quests") },
+		{ "vendors", T("Ouro ganho: vendedores", "Gold earned: vendors") },
+		{ "auctions", T("Ouro ganho: leilões", "Gold earned: auctions") },
+		{ "most", T("Máximo de ouro que já teve", "Most gold ever owned") },
+	}) do
+		local copper = earned[e[1]]
+		if copper then Line(s, e[2], CS.Gold(copper), e[1] == "total" and math.floor(copper / 1000000) * W.earned or nil) end
+	end
 	local riding = c.riding or 0
 	local ridingPoints = riding >= 150 and W.riding[150] or riding >= 75 and W.riding[75] or 0
 	Line(s, T("Equitação", "Riding"), riding > 0 and tostring(riding) or T("não tem", "none"), ridingPoints)
@@ -187,14 +198,20 @@ end
 ----------------------------------------------------------------------------------------------------
 -- the account
 
+-- the account's points, and its characters, the highest score first: { name, classFile, total }
 function CS.AccountScore()
 	local store = CS.Store()
-	local total, count = 0, 0
+	local total, list = 0, {}
 	for _, c in pairs(store and store.chars or {}) do
 		if c.name then
 			local score = CS.CharScore(c)
-			total, count = total + score.total - score.byKey.legacy.points, count + 1
+			total = total + score.total - score.byKey.legacy.points
+			list[#list + 1] = { name = c.full or c.name, classFile = c.classFile, total = score.total }
 		end
 	end
-	return total + (CS.Legacy()) * W.legacy, count
+	table.sort(list, function(a, b)
+		if a.total ~= b.total then return a.total > b.total end
+		return a.name < b.name
+	end)
+	return total + (CS.Legacy()) * W.legacy, list
 end
