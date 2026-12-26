@@ -2,6 +2,14 @@
 
 All notable changes to Well Geared (called GearGuide before 1.3.0) are listed here.
 
+## 1.5.1
+
+- Score: hovering the account's score lists your characters and each one's points, the highest first (up to 10).
+- Score: all the gold the character has earned so far, and how much came from loot, quests, vendors and auctions.
+  Each 100g earned gives 5 points; the gold the character has now no longer gives any.
+- Score: only the gear you wear gives points, each slot by its item level and quality. Tier pieces no longer give extra
+  points; a Tier 0.5 piece counts a little more than a rare item. What is in the bags and the bank is still shown.
+
 ## 1.5.0
 
 - New Score tab: your character in one number and where it comes from: gear, Tier 0 to Tier 3 pieces, raids, level 60

@@ -10,9 +10,9 @@ local CS = ns.CS
 CS.W = {
 	level = 1000,          -- a level 60; below it, by the square of the level (level 30 = a quarter)
 	hour = 20,             -- x the square root of the hours played (100 h = 200, 400 h = 400)
+	-- gear: only what is worn gives points, each slot by its item level
 	quality = { [0] = 0.2, [1] = 0.4, [2] = 0.7, [3] = 1, [4] = 1.5, [5] = 2.5, [6] = 2.5, [7] = 1 }, -- x the item level
-	spareEpic = 25, spareLegendary = 300, -- epic and legendary gear in the bags or the bank (tier pieces count as tier)
-	tier = { T0 = 15, T05 = 40, ZG = 50, AQ20 = 60, T1 = 80, T2 = 150, T25 = 180, T3 = 300 }, -- each different piece owned
+	tierQuality = { T05 = 1.1 }, -- a Tier 0.5 piece, rare or epic: a little more than a rare; the other tiers go by their quality
 	prof = 1, secondary = 0.4,  -- x the skill
 	recipe = 0.5,          -- each recipe learned
 	dungeon = 30,          -- each level 60 dungeon finished, once: the repeats are counted but give nothing
@@ -20,7 +20,7 @@ CS.W = {
 	legacy = 30,           -- each Legacy point
 	pvpRank = 40,          -- each rank (the highest seen)
 	honorKill = 3,         -- x the square root of the honorable kills
-	gold = 5,              -- x the square root of the gold (100g = 50, 1000g = 158)
+	earned = 5,            -- each 100g earned since the character was made (1400g = 70); the gold it has now gives none
 	quest = 0.25, zone = 3,
 	riding = { [75] = 100, [150] = 300 },
 }
@@ -68,6 +68,8 @@ CS.RAIDS = {
 -- the game's statistics we keep (besides the bosses above)
 
 CS.STAT = { quests = 98, honorKills = 588, deaths = 60, bgPlayed = 839, bgWon = 840 }
+-- gold since the character was made; total = loot + quests + vendors + auctions (no trades nor mail from players)
+CS.GOLD_STAT = { total = 328, loot = 333, quests = 326, vendors = 921, auctions = 919, most = 334 }
 CS.RECIPE_STATS = { 178, 1729, 1730, 1734, 1740, 1741, 1745, 1748, 3216 }
 
 -- skill lines
