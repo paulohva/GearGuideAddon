@@ -23,6 +23,7 @@ local COLOR = {
 }
 local ICON_SLOT = "Interface\\PaperDoll\\UI-PaperDoll-Slot-Chest"
 local ICON_QUESTION = "Interface\\Icons\\INV_Misc_QuestionMark"
+local ICON_SETUP = "Interface\\Icons\\INV_Misc_Gear_01"
 
 local function QualityColor(q)
 	local c = q and ITEM_QUALITY_COLORS and ITEM_QUALITY_COLORS[q]
@@ -240,21 +241,96 @@ end
 ----------------------------------------------------------------------------------------------------
 -- tabs
 
--- Início: only what the character already has (asked in game): swaps, enchants it can put on now, what it wears
+-- the set bonuses a change loses or gains, a line each; the ones that are no stat (effects, resistances) say so
+local function SetLines(p, u)
+	local lines = {}
+	for _, k in ipairs({ "lost", "gained" }) do
+		for _, b in ipairs(u[k] or {}) do
+			local text = k == "lost" and T("|cffff6060Perde o bônus de %d peças de %s:|r %s", "|cffff6060Loses the %d-piece bonus of %s:|r %s")
+				or T("|cff40ff40Ganha o bônus de %d peças de %s:|r %s", "|cff40ff40Gets the %d-piece bonus of %s:|r %s")
+			lines[#lines + 1] = string.format(text, b.need, ns.SetLabel(b.set), "|cffd8d8d8" .. ns.BonusText(p, b) .. "|r")
+				.. (ns.BonusCounts(p, b) and "" or T(" |cffa0a0a0(fora da conta)|r", " |cffa0a0a0(not counted)|r"))
+		end
+	end
+	return lines
+end
+
+-- what a change gives: the stats, then its set bonuses
+local function DiffLines(p, u)
+	local lines = SetLines(p, u)
+	table.insert(lines, 1, ns.DiffText(u.diff, p.spec, 5))
+	return table.concat(lines, "\n")
+end
+
+-- the best combination of everything the character has; only when it takes more than one change (one alone is the
+-- first of the swaps)
+local function SetupSection(p)
+	local s = ns.BestSetup(p)
+	if not s or #s.changes < 2 then return end
+	Section(T("Melhor combinação com o que você tem", "Best combination of what you have"),
+		string.format(T("O equipado, as bolsas e o banco juntos, para %s: conta os bônus de conjunto e o acerto só até o limite. Faça todas as trocas; uma sozinha pode não valer a pena.",
+			"What you wear, your bags and your bank together, for %s: set bonuses count, and hit only up to the cap. Make all the swaps; one alone may not pay off."), p.spec.name))
+	local lines = { ns.DiffText(s.diff, p.spec, 6) }
+	local cap = ns.Cap(p, "hit")
+	if cap and math.abs(s.hit - s.hitNow) >= 0.05 then
+		lines[#lines + 1] = string.format(T("Acerto do equipamento: de %s%% para %s%% (limite %s%%)", "Hit from gear: from %s%% to %s%% (cap %s%%)"), ns.Num(s.hitNow), ns.Num(s.hit), ns.Num(cap))
+	end
+	for _, set in ipairs(s.sets) do
+		local parts = {}
+		for _, b in ipairs(set.bonuses) do
+			if ns.BonusCounts(p, b) then parts[#parts + 1] = string.format(T("%s (%d peças)", "%s (%d pieces)"), ns.BonusText(p, b), b.need) end
+		end
+		-- (nothing about a set none of whose pieces move)
+		if #parts > 0 and #set.ins + #set.outs > 0 then
+			-- which pieces come and go: "keeps 6 pieces" alone wasn't clear to someone already wearing 6 (seen in game)
+			lines[#lines + 1] = string.format(T("|cffffd100%s: o bônus continua,|r %s", "|cffffd100%s: the bonus stays,|r %s"), ns.SetLabel(set.set), table.concat(parts, ", "))
+			if #set.ins > 0 and #set.outs > 0 then
+				lines[#lines + 1] = string.format(T("|cffa0a0a0Entra|r %s|cffa0a0a0, sai|r %s|cffa0a0a0: você usa %d peças e fica com %d.|r",
+					"%s |cffa0a0a0comes in,|r %s |cffa0a0a0goes out: you wear %d pieces and end up with %d.|r"), table.concat(set.ins, ", "), table.concat(set.outs, ", "), set.was, set.n)
+			elseif #set.outs > 0 then
+				lines[#lines + 1] = string.format(T("|cffa0a0a0Sai|r %s|cffa0a0a0: você usa %d peças e fica com %d, que bastam.|r",
+					"%s |cffa0a0a0goes out: you wear %d pieces and end up with %d, which is enough.|r"), table.concat(set.outs, ", "), set.was, set.n)
+			end
+		end
+	end
+	for _, l in ipairs(SetLines(p, s)) do lines[#lines + 1] = l end
+	Item({
+		icon = ICON_SETUP, color = COLOR.good, state = Gain(s.pct),
+		title = string.format(T("|cffffffffTotal das %d trocas abaixo, feitas juntas|r", "|cffffffffTotal of the %d swaps below, made together|r"), #s.changes), text = table.concat(lines, "\n"),
+	})
+	-- an off hand next to a new main hand, where a two-hander was: both take its place
+	local twoHand
+	for _, c in ipairs(s.changes) do
+		if c.slot == 16 and c.old and select(2, ns.Instant(c.old)) == "INVTYPE_2HWEAPON" then twoHand = c.old end
+	end
+	for i, c in ipairs(s.changes) do
+		if c.slot == 17 and not c.old then c.old = twoHand end
+		Item({
+			icon = ItemIcon(c.link), title = "|cffffffff" .. i .. ".|r " .. c.link, link = c.link, color = COLOR.good,
+			text = ns.SlotLabel(c) .. " · " .. (c.where == "worn" and T("já equipado, muda de mão", "worn, changes hands") or Where(c.where))
+				.. (c.set and ns.Data.SET_BONUS[c.set] and (" · |cffffd100" .. string.format(T("peça de %s", "piece of %s"), ns.SetLabel(c.set)) .. "|r") or ""),
+			sub = c.old and ("|cffa0a0a0" .. T("no lugar de ", "in place of ") .. "|r" .. c.old) or nil,
+		})
+	end
+end
+
+-- Início: only what the character already has (asked in game): the best combination, swaps, enchants it can put on
+-- now, what it wears
 local function GearTab(p)
+	SetupSection(p)
 	-- swaps: the section only shows when there is something to swap, something still loading, or a bank not seen yet
 	local swaps, waiting = ns.Swaps(p)
 	if #swaps > 0 or waiting > 0 or not ns.BankSeen() then
 		Section(T("Trocas com o que você já tem", "Swaps from what you already have"),
-			string.format(T("Itens das bolsas e do banco melhores que o equipado para %s. A conta não inclui encantamentos: o do item antigo fica nele.",
-				"Items in your bags and bank that beat what you wear, for %s. Enchants aren't counted: the old item keeps its enchant."), p.spec.name))
+			string.format(T("Itens das bolsas e do banco melhores que o equipado para %s, uma troca de cada vez. Conta os bônus de conjunto que se perdem ou ganham; não conta encantamentos: o do item antigo fica nele.",
+				"Items in your bags and bank that beat what you wear, for %s, one swap at a time. Set bonuses lost or gained count; enchants don't: the old item keeps its enchant."), p.spec.name))
 	end
 	if not ns.BankSeen() then Empty(T("Abra o banco uma vez neste personagem para incluir o que está guardado.", "Open the bank once on this character to include what's stored there.")) end
 	for _, s in ipairs(swaps) do
 		Item({
 			icon = ItemIcon(s.link), title = s.link, link = s.link, color = COLOR.good, state = Gain(s.pct),
 			text = ns.SlotName(s.slot) .. " · " .. Where(s.where),
-			sub = ns.DiffText(s.diff, p.spec, 5),
+			sub = DiffLines(p, s),
 		})
 	end
 	if waiting > 0 then Empty(string.format(T("Esperando o jogo mandar %d itens...", "Waiting for the game to send %d items..."), waiting)) end
@@ -415,7 +491,7 @@ local function AuctionSection(p, list)
 			icon = ItemIcon(u.id), link = u.link, color = COLOR.mid, state = Gain(u.pct),
 			title = QualityColor(quality) .. (name or ("item " .. u.id)) .. "|r  |cffa0a0a0" .. ns.SlotLabel(u) .. "|r",
 			text = SeenPrice(u.price, u.age) or T("leilão", "auction house"),
-			sub = ns.DiffText(u.diff, p.spec, 5),
+			sub = DiffLines(p, u),
 		})
 	end
 	if #list == 0 then
@@ -486,7 +562,7 @@ local function T05Section(p, rows, extra)
 				state = best and best.delta > 0 and Gain(best.pct) or nil,
 				title = ItemName(r.id) .. "  |cffa0a0a0" .. ns.SlotName(r.invSlot) .. "|r",
 				text = string.format(T("Parte %d da cadeia do T0.5", "Part %d of the Tier 0.5 chain"), r.part or 0) .. (t0Line and ("\n" .. t0Line) or ""),
-				sub = best and best.delta > 0 and ns.DiffText(best.diff, p.spec, 5)
+				sub = best and best.delta > 0 and DiffLines(p, best)
 					or T("|cffa0a0a0não melhora o que você usa agora, mas faz parte do conjunto|r", "|cffa0a0a0doesn't beat what you wear now, but it's part of the set|r"),
 				onHide = function() ns.SetT05Hidden(slot, not r.hidden) end,
 				hideIcon = r.hidden and "Interface\\Buttons\\UI-PlusButton-Up" or nil,
@@ -499,7 +575,7 @@ local function T05Section(p, rows, extra)
 			icon = ItemIcon(u.id), link = u.id, color = COLOR.mid, state = Gain(u.pct),
 			title = ItemName(u.id) .. "  |cffa0a0a0" .. ns.SlotLabel(u) .. "|r",
 			text = u.item.src.text,
-			sub = ns.DiffText(u.diff, p.spec, 5),
+			sub = DiffLines(p, u),
 		})
 	end
 	if hidden > 0 then
@@ -579,7 +655,7 @@ local function UpgradesTab(p)
 					text = RepColored(u.id, (u.item.src.kind == g.main and "" or ((D.KIND_NAME[u.item.src.kind] or "") .. ": ")) .. where)
 						.. (price and ("\n" .. price) or "")
 						.. CraftText(D.CRAFT and D.CRAFT[u.id]),
-					sub = table.concat(tags, " · ") .. "\n" .. ns.DiffText(u.diff, p.spec, 5),
+					sub = table.concat(tags, " · ") .. "\n" .. DiffLines(p, u),
 				})
 			end
 		end
@@ -791,13 +867,14 @@ end
 
 local function CapLine(p)
 	local eq = ns.Equipped()
-	local total, missing = ns.Totals(eq)
+	local total, missing = ns.Totals(eq, p)
 	local parts = {}
 	local hitCap = ns.Cap(p, "hit")
 	if hitCap then
 		local hit = total.hit or 0
 		local color = hit + 0.05 >= hitCap and "|cff40ff40" or "|cffff8040"
-		parts[#parts + 1] = string.format(T("Acerto do equipamento: %s%s%%|r de %s%% (chefes de raide)", "Hit from gear: %s%s%%|r of %s%% (raid bosses)"), color, ns.Num(hit), ns.Num(hitCap))
+		parts[#parts + 1] = string.format(T("Acerto do equipamento: %s%s%%|r de %s%% (chefes de raide%s)", "Hit from gear: %s%s%%|r of %s%% (raid bosses%s)"), color, ns.Num(hit), ns.Num(hitCap),
+			p.talentHit and string.format(T("; seus talentos dão %s%%", "; your talents give %s%%"), ns.Num(p.talentHit)) or "")
 	end
 	local defCap = ns.Cap(p, "def")
 	if defCap then
@@ -1285,6 +1362,21 @@ local function StatsOf(link)
 	print(T("  usado: ", "  used: ") .. (#parts > 0 and table.concat(parts, ", ") or "-"))
 end
 
+-- the worn sets: pieces, and each bonus with what the addon counts of it
+local function StatsOfSets()
+	local p = ns.Player()
+	local list = {}
+	for set, n in pairs(ns.WornSets(ns.Equipped())) do list[#list + 1] = { set = set, n = n } end
+	table.sort(list, function(a, b) return a.n > b.n or (a.n == b.n and a.set < b.set) end)
+	for _, s in ipairs(list) do
+		print("Well Geared: " .. string.format(T("%s (%d), %d peças", "%s (%d), %d pieces"), ns.SetLabel(s.set), s.set, s.n))
+		for _, b in ipairs(ns.SetBonuses(s.set)) do
+			print(string.format("  (%d) %s: %s", b.need, s.n >= b.need and T("ativo", "active") or T("inativo", "not active"), ns.BonusText(p, b))
+				.. (ns.BonusCounts(p, b) and "" or T(" (fora da conta)", " (not counted)")))
+		end
+	end
+end
+
 -- why an item is or isn't on the Equipamentos tab: its lists, whether it can be worn, and the comparison
 local function Why(id)
 	local p = ns.Player()
@@ -1342,6 +1434,7 @@ local function Why(id)
 	if best.twoHand and eq[17] then against = against .. " + " .. eq[17].link end
 	print(string.format(T("  contra %s: %+.1f%% (%s)", "  against %s: %+.1f%% (%s)"),
 		against, best.pct, ns.DiffText(best.diff, p.spec) ~= "" and ns.DiffText(best.diff, p.spec) or "-"))
+	for _, line in ipairs(SetLines(p, best)) do print("  " .. line) end
 	local ah = ns.AuctionWhy and ns.AuctionWhy(id)
 	if ah then print(ah) end
 end
@@ -1406,6 +1499,7 @@ SlashCmdList.WELLGEARED = function(msg)
 				local e = ns.Equipped()[slot]
 				if e then StatsOf(e.link) end
 			end
+			StatsOfSets()
 		end
 	elseif cmd == "verify" then
 		Verify()
