@@ -2,6 +2,20 @@
 
 All notable changes to Well Geared (called GearGuide before 1.3.0) are listed here.
 
+## 1.6.0
+
+- Set bonuses count: an item that breaks a set loses what the bonus gave, one that completes it gets it, and the row says
+  which bonus is lost or gained. Hit from a set counts towards the cap. Bonuses that are effects are shown, not counted.
+- Home: the best combination of what you wear, your bags and your bank, when it takes more than one swap: set pieces
+  together, and hit only up to the cap.
+- Mage: the hit you need from gear follows your own points in Precision (and Arcane Focus, for Arcane).
+- Mage: stat values reviewed for the December changes. Spell piercing is worth much more, crit more on every spec, haste
+  more for Frost and Arcane, Intellect more for Fire and Arcane. Hit up to the cap still comes first.
+- Mage: Arcanum of Rapidity (1% haste) now counts for spells: Arcane wants it on head and legs, Frost on one of them with
+  Arcanum of Focus on the other, and Fire keeps Focus on both.
+- Fixed: the 1% haste enchant on gloves was not recognized.
+- `/wellgeared stats` also lists the sets you wear and what each bonus adds.
+
 ## 1.5.1
 
 - Score: hovering the account's score lists your characters and each one's points, the highest first (up to 10).

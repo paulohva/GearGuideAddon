@@ -271,14 +271,19 @@ function ns.ForgetStats() statCache = {} end
 -- points per tree the way the game's own talent window counts them on Forever (each tree is a group of the talent
 -- config, with what was spent in it); nil when this client doesn't have it or the talents aren't in yet. The older
 -- functions answer 0 for every tree there (seen in game: a Protection Warrior taken for Arms).
-local function TraitPoints()
-	local traits, spec = C_Traits, C_SpecializationInfo
-	if not (traits and traits.GetConfigInfo and traits.GetGroupDisplayInfoByTreeID and traits.GetGroupCurrencyInfo) then return nil end
+local function ActiveConfig()
+	local spec = C_SpecializationInfo
 	local config = C_ClassTalents and C_ClassTalents.GetActiveConfigID and Try(C_ClassTalents.GetActiveConfigID)
 	if not config and spec and spec.GetActiveSpecGroup and spec.GetCombatConfigIDForSpecGroup then
 		local group = Try(spec.GetActiveSpecGroup)
 		config = group and Try(spec.GetCombatConfigIDForSpecGroup, group)
 	end
+	return config
+end
+local function TraitPoints()
+	local traits = C_Traits
+	if not (traits and traits.GetConfigInfo and traits.GetGroupDisplayInfoByTreeID and traits.GetGroupCurrencyInfo) then return nil end
+	local config = ActiveConfig()
 	local info = config and Try(traits.GetConfigInfo, config)
 	local tree = type(info) == "table" and type(info.treeIDs) == "table" and info.treeIDs[1]
 	local shown = tree and Try(traits.GetGroupDisplayInfoByTreeID, tree)
@@ -315,6 +320,43 @@ local function TalentPoints()
 end
 ns.TalentPoints = TalentPoints
 
+-- the hit the character's own talents give the spec (D.HIT_TALENTS); nil when it isn't known: another class, a client
+-- without these functions, or a spec chosen by hand that isn't the one the points are in
+local hitTalents = {}
+local function TalentHit(class, spec, points)
+	local list, traits = D.HIT_TALENTS[class], C_Traits
+	local most = math.max(points[1], points[2], points[3])
+	if not list or not spec or most == 0 or points[spec.tree or 0] ~= most then return nil end
+	if not (traits and traits.GetTreeNodes and traits.GetNodeInfo and traits.GetEntryInfo and traits.GetDefinitionInfo) then return nil end
+	if not hitTalents.ranks then
+		local config = ActiveConfig()
+		local info = config and Try(traits.GetConfigInfo, config)
+		local tree = type(info) == "table" and type(info.treeIDs) == "table" and info.treeIDs[1]
+		local nodes = tree and Try(traits.GetTreeNodes, tree)
+		if type(nodes) ~= "table" then return nil end
+		local ranks, known = {}, false
+		for _, node in ipairs(nodes) do
+			local n = Try(traits.GetNodeInfo, config, node)
+			for _, entry in ipairs(type(n) == "table" and n.entryIDs or {}) do
+				local e = Try(traits.GetEntryInfo, config, entry)
+				local d = type(e) == "table" and e.definitionID and Try(traits.GetDefinitionInfo, e.definitionID)
+				local spell = type(d) == "table" and Plain(d.spellID)
+				if spell and list[spell] then
+					known = true
+					ranks[spell] = tonumber(Plain(n.activeRank)) or 0
+				end
+			end
+		end
+		if not known then return nil end
+		hitTalents.ranks = ranks
+	end
+	local hit = 0
+	for spell, t in pairs(list) do
+		if not t.spec or t.spec == spec.key then hit = hit + (hitTalents.ranks[spell] or 0) * t.per end
+	end
+	return hit
+end
+
 local function SpecByKey(class, key)
 	for _, s in ipairs(D.SPECS[class] or {}) do
 		if s.key == key then return s end
@@ -347,7 +389,8 @@ function ns.Player()
 	local points
 	if not spec then spec, points = ns.AutoSpec(class) end
 	if spec and spec.role == "tank" and me and me.tankDps then spec = D.TANK_DPS[spec.key] or spec end
-	return { class = class, level = level, spec = spec, auto = auto, points = points or TalentPoints(),
+	points = points or TalentPoints()
+	return { class = class, level = level, spec = spec, auto = auto, points = points, talentHit = TalentHit(class, spec, points),
 		faction = UnitFactionGroup and UnitFactionGroup("player") or nil }
 end
 
@@ -470,6 +513,7 @@ local function ScheduleScan(delay)
 	pending = true
 	C_Timer.After(delay or 0.5, function()
 		pending = false
+		hitTalents.ranks = nil
 		ScanCharacter()
 		if bankOpen then ScanBank() end
 		if ns.OnDataChanged then ns.OnDataChanged() end
