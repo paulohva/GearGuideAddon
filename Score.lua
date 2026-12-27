@@ -24,6 +24,7 @@ for tankKey, dpsKey in pairs({ protwar = "fury", protpal = "ret", bear = "cat" }
 	spec.key, spec.name, spec.role, spec.tree = key, tank.name, tank.role, tank.tree
 	spec.shield, spec.minArmor, spec.dualWield, spec.statsOf = tank.shield, tank.minArmor, nil, dps.name
 	D.TANK_DPS[tankKey] = spec
+	D.OUTSIDE.order[key] = D.OUTSIDE.order[dpsKey]
 	for _, t in ipairs({ "LEVEL_W", "LEVEL_ORDER", "STAT_ORDER", "CONS_NEEDS", "CONS_REC_LEVEL", "CONS_REC_RAID" }) do D[t][key] = D[t][dpsKey] end
 	-- both specs' items; the two-handed list stays out
 	local lists = {}
@@ -138,11 +139,20 @@ end
 local function Cap(p, key)
 	local c = p.level >= 60 and p.spec.caps and p.spec.caps[key]
 	if not c then return nil end
-	-- hit: the raid boss number less what the character's own talents give, when they are known (ns.Player)
-	if key == "hit" and p.talentHit then return math.max(0, c.base - p.talentHit), c.after end
-	return c.cap, c.after
+	-- hit: what the enemy asks for less what the character's own talents give, when they are known (ns.Player)
+	if key == "hit" then
+		local goal = ns.HitGoal(p)
+		return math.max(0, p.talentHit and goal - p.talentHit or c.cap - (c.base - goal)), c.after
+	end
+	return p.outside and math.min(c.cap, D.OUTSIDE.def) or c.cap, c.after
 end
 ns.Cap = Cap
+
+-- the hit that never misses, gear and talents together: raid bosses, or dungeon bosses outside raids (D.OUTSIDE)
+function ns.HitGoal(p)
+	local base = p.spec.caps.hit.base
+	return p.outside and math.min(base, D.OUTSIDE.hit) or base
+end
 
 -- the spec's stat weights at a level: its own order while levelling
 local function Weights(spec, level)
@@ -488,7 +498,7 @@ function ns.Upgrades(p)
 			-- Tier 0.5 pieces are only on the level-60 lists, and the new Forever pieces have no required level
 			-- of their own (seen in game: a level-6 druid got them), so the level check below can't hold them back
 			later = later + 1
-		elseif item and not equippedIDs[id] and (pvp or item.src.kind ~= "pvp") then
+		elseif item and not equippedIDs[id] and (pvp or item.src.kind ~= "pvp") and not (p.outside and item.src.kind == "raid") then
 			-- the item's own required level is checked below
 			local can, why, learned = ns.CanWear(p, id, true, above)
 			if why == "level" then later = later + 1 end
@@ -1046,7 +1056,7 @@ end
 --   { { row, ok, by } }, how many are ok, raid. by: the row of its group that already does the job
 -- It marks row.rec on the ones that still matter and puts them first in the stack and in each group.
 function ns.ConsRecommended(p, rows, stack, groups)
-	local raid = p.level >= 60
+	local raid = p.level >= 60 and not p.outside
 	local list, have = {}, 0
 	for _, key in ipairs((raid and D.CONS_REC_RAID or D.CONS_REC_LEVEL)[p.spec.key] or {}) do
 		for _, row in ipairs(rows) do
@@ -1319,6 +1329,7 @@ end
 -- one of them moves the hit.
 
 local MAX_STEPS, ROUNDS, CLOSE = 40, 3, 0.95
+local MIN_SHARE = 0.005 -- of the value of what is worn: a swap (or a pair of them) that brings less is not worth the trouble
 
 local function Search(p, eq, worn, cands, wornSets)
 	local shieldSpec = p.spec.shield
@@ -1476,8 +1487,84 @@ local function Search(p, eq, worn, cands, wornSets)
 		return s, value
 	end
 
+	-- the changes of a state in groups, the biggest gain first: { slots, delta (made alone) }. Each one pays off by
+	-- itself; in the same group are only the changes that need each other (asked in game): the two hands when one side
+	-- is a two-hander, a set piece that lets another one leave, hit that moves from one slot to another
 	local start = New(worn)
 	local startValue = Value(start)
+	local minGain = math.max(0.5, startValue * MIN_SHARE)
+	local function Groups(s)
+		local units, all = {}, {}
+		for _, slot in ipairs(ns.SLOTS) do
+			if s.slot[slot] ~= worn[slot] then all[#all + 1] = slot end
+		end
+		local function TwoHand(c) return c and c.loc == "INVTYPE_2HWEAPON" end
+		local hands = TwoHand(worn[16]) or TwoHand(s.slot[16]) or (s.slot[16] and s.slot[16] == worn[17]) or (s.slot[17] and s.slot[17] == worn[16])
+		for _, slot in ipairs(all) do
+			if slot == 17 and hands and s.slot[16] ~= worn[16] then table.insert(units[#units], 17)
+			else units[#units + 1] = { slot } end
+		end
+		-- the value with only some of the units changed
+		local function With(list)
+			local slots = {}
+			for slot, c in pairs(worn) do slots[slot] = c end
+			for _, u in ipairs(list) do for _, slot in ipairs(u) do slots[slot] = s.slot[slot] end end
+			return Value(New(slots)) - startValue
+		end
+		local function Without(a, b)
+			local list = {}
+			for _, u in ipairs(units) do if u ~= a and u ~= b then list[#list + 1] = u end end
+			return With(list)
+		end
+		local function Join(a, b)
+			local u = {}
+			for _, from in ipairs({ a, b }) do for _, slot in ipairs(from) do u[#u + 1] = slot end end
+			local out = { u }
+			for _, x in ipairs(units) do if x ~= a and x ~= b then out[#out + 1] = x end end
+			units = out
+		end
+		-- two that are worth more together than the sum of both, from what is worn or on top of the rest
+		local joined = true
+		while joined do
+			joined = false
+			for i = 1, #units do
+				for j = i + 1, #units do
+					local a, b = units[i], units[j]
+					if With({ a, b }) - With({ a }) - With({ b }) > minGain / 2
+						or With(units) - Without(a) - Without(b) + Without(a, b) > minGain / 2 then
+						Join(a, b)
+						joined = true
+						break
+					end
+				end
+				if joined then break end
+			end
+		end
+		-- what isn't worth it alone goes with the one it does best with
+		while #units > 1 do
+			local weak
+			for _, u in ipairs(units) do if With({ u }) < minGain / 2 then weak = u break end end
+			if not weak then break end
+			local mate, most
+			for _, u in ipairs(units) do
+				if u ~= weak then
+					local more = With({ weak, u }) - With({ u })
+					if not most or more > most then mate, most = u, more end
+				end
+			end
+			Join(weak, mate)
+		end
+		local out = {}
+		for _, u in ipairs(units) do
+			local place = {}
+			for i, slot in ipairs(ns.SLOTS) do place[slot] = i end
+			table.sort(u, function(a, b) return place[a] < place[b] end)
+			out[#out + 1] = { slots = u, delta = With({ u }) }
+		end
+		table.sort(out, function(a, b) return a.delta > b.delta or (a.delta == b.delta and a.slots[1] < b.slots[1]) end)
+		return out
+	end
+
 	local best, bestValue = Climb(New(worn))
 	if hitCap then best, bestValue = Pairs(best, bestValue) end
 	local owned = {}
@@ -1502,14 +1589,21 @@ local function Search(p, eq, worn, cands, wornSets)
 		if bestValue <= before + 0.001 then break end
 	end
 
-	-- what hardly changes anything goes back to what is worn
-	local minGain = math.max(0.5, startValue * 0.002)
+	-- what hardly changes anything goes back to what is worn: one change alone, or two that only pay off together (a
+	-- set piece in one slot so that another one can leave)
 	for _ = 1, MAX_STEPS do
-		local back, backValue
+		local changed = {}
 		for _, slot in ipairs(ns.SLOTS) do
-			if slot ~= 17 then
-				local m = { [slot] = worn[slot] or false }
-				if slot == 16 then m[17] = worn[17] or false end
+			if slot ~= 17 and (best.slot[slot] ~= worn[slot] or (slot == 16 and best.slot[17] ~= worn[17])) then changed[#changed + 1] = slot end
+		end
+		local back, backValue
+		for i, a in ipairs(changed) do
+			for j = i, #changed do
+				local m = {}
+				for _, slot in ipairs({ a, changed[j] }) do
+					m[slot] = worn[slot] or false
+					if slot == 16 then m[17] = worn[17] or false end
+				end
 				local old = Do(best, m)
 				if old then
 					local v = Value(best)
@@ -1522,18 +1616,28 @@ local function Search(p, eq, worn, cands, wornSets)
 		Do(best, back)
 		bestValue = backValue
 	end
-	return best, bestValue - startValue, start
+
+	-- a ring, trinket or weapon that only changed places goes back to its own
+	for _, pair in ipairs({ { 11, 12 }, { 13, 14 } }) do
+		local a, b = pair[1], pair[2]
+		local x, y = best.slot[a], best.slot[b]
+		if (x and x == worn[b]) or (y and y == worn[a]) then
+			Put(best, a, nil) Put(best, b, x) Put(best, a, y)
+		end
+	end
+	return best, bestValue - startValue, start, Groups(best)
 end
 
--- { changes = { { slot, link, id, where = "bag" | "bank" | "worn", old (link) } }, delta, pct, diff, lost, gained,
---   sets = { { set, n, was (pieces now), bonuses = the ones it keeps, ins, outs (links of its pieces) } }, hit, hitNow }; nil while something is still loading, or when
--- nothing beats what is worn. Kept until the items, the spec or the talents change.
+-- { changes = { { slot, link, id, where = "bag" | "bank" | "worn", old, old2 (links) } }, delta, pct, diff, lost, gained,
+--   sets = { { set, n, was (pieces now), bonuses = the ones it keeps, moved } }, hit, hitNow, groups = the same for each
+--   group of changes, made alone }; nil while something is still loading, or when nothing beats what is worn. Kept
+-- until the items, the spec or the talents change.
 local kept
 function ns.BestSetup(p)
 	local eq, _, value, missing = ns.Base(p)
 	if missing > 0 then return nil end
 	local owned = ns.Owned()
-	local key = { p.spec.key, p.level, ns.Cap(p, "hit") or 0 }
+	local key = { p.spec.key, p.level, ns.Cap(p, "hit") or 0, ns.Cap(p, "def") or 0 }
 	for _, slot in ipairs(ns.SLOTS) do key[#key + 1] = eq[slot] and eq[slot].link or "-" end
 	for _, o in ipairs(owned) do key[#key + 1] = o.where .. o.link end
 	key = table.concat(key, ";")
@@ -1559,42 +1663,51 @@ function ns.BestSetup(p)
 	end
 
 	local wornSets = ns.WornSets(eq)
-	local best, delta, start = Search(p, eq, worn, cands, wornSets)
-	local ins, outs = {}, {}
-	local function Piece(list, c)
-		if c and c.set then
-			list[c.set] = list[c.set] or {}
-			table.insert(list[c.set], c.link)
-		end
-	end
-	local result = { changes = {}, delta = delta, pct = value > 0 and delta / value * 100 or 0, diff = {}, sets = {} }
-	for _, slot in ipairs(ns.SLOTS) do
-		local c, old = best.slot[slot], worn[slot]
-		if c ~= old then
-			Piece(ins, c)
-			Piece(outs, old)
-			if c then
-				result.changes[#result.changes + 1] = { slot = slot, link = c.link, id = c.id, where = c.where, set = c.set,
-					old = old and old.link, twoHand = c.loc == "INVTYPE_2HWEAPON" }
-				ns.AddItem(result.diff, c.stats, slot, 1)
+	local best, delta, start, groups = Search(p, eq, worn, cands, wornSets)
+	local hitNow = (start.total.hit or 0) + (ns.SetTotal(p, eq).hit or 0)
+	-- what changing these slots gives
+	local function Describe(slots, gain)
+		local r = { changes = {}, delta = gain, pct = value > 0 and gain / value * 100 or 0, diff = {}, sets = {} }
+		local sets, moved, on = {}, {}, {}
+		for set, n in pairs(wornSets) do sets[set] = n end
+		for _, slot in ipairs(slots) do on[slot] = true end
+		for _, slot in ipairs(slots) do
+			local c, old = best.slot[slot], worn[slot]
+			for _, x in ipairs({ c or false, old or false }) do
+				if x and x.set then
+					sets[x.set] = (sets[x.set] or 0) + (x == c and 1 or -1)
+					moved[x.set] = true
+				end
 			end
-			if old then ns.AddItem(result.diff, old.stats, slot, -1) end
+			if c then
+				local change = { slot = slot, link = c.link, id = c.id, where = c.where, set = c.set,
+					old = old and old.link, twoHand = c.loc == "INVTYPE_2HWEAPON" }
+				-- both hands for one weapon, or the other way round
+				if change.twoHand and worn[17] then change.old2 = worn[17].link end
+				if slot == 17 and not old and on[16] and worn[16] then change.old = worn[16].link end
+				r.changes[#r.changes + 1] = change
+				ns.AddItem(r.diff, c.stats, slot, 1)
+			end
+			if old then ns.AddItem(r.diff, old.stats, slot, -1) end
 		end
-	end
-	local change = Between(p, wornSets, best.sets)
-	result.lost, result.gained = change and change.lost, change and change.gained
-	if change then AddStats(result.diff, change.stats, 1) end
-	for set, n in pairs(best.sets) do
-		local active = {}
-		local was = wornSets[set] or 0
-		for _, b in ipairs(ns.SetBonuses(set)) do if math.min(n, was) >= b.need then active[#active + 1] = b end end
-		if #active > 0 then
-			result.sets[#result.sets + 1] = { set = set, n = n, was = was, bonuses = active, ins = ins[set] or {}, outs = outs[set] or {} }
+		local change = Between(p, wornSets, sets)
+		r.lost, r.gained = change and change.lost, change and change.gained
+		if change then AddStats(r.diff, change.stats, 1) end
+		for set, n in pairs(sets) do
+			local active, was = {}, wornSets[set] or 0
+			for _, b in ipairs(ns.SetBonuses(set)) do if math.min(n, was) >= b.need then active[#active + 1] = b end end
+			if #active > 0 then r.sets[#r.sets + 1] = { set = set, n = n, was = was, bonuses = active, moved = moved[set] } end
 		end
+		table.sort(r.sets, function(a, b) return a.n > b.n or (a.n == b.n and a.set < b.set) end)
+		r.hitNow = hitNow
+		r.hit = hitNow + (r.diff.hit or 0)
+		return r
 	end
-	table.sort(result.sets, function(a, b) return a.n > b.n or (a.n == b.n and a.set < b.set) end)
-	result.hitNow = (start.total.hit or 0) + (ns.SetTotal(p, eq).hit or 0)
-	result.hit = result.hitNow + (result.diff.hit or 0)
+	local changed = {}
+	for _, slot in ipairs(ns.SLOTS) do if best.slot[slot] ~= worn[slot] then changed[#changed + 1] = slot end end
+	local result = Describe(changed, delta)
+	result.groups = {}
+	for i, g in ipairs(groups) do result.groups[i] = Describe(g.slots, g.delta) end
 	if #result.changes == 0 or delta <= 0 then result = nil end
 	kept = { key = key, result = result }
 	return result
