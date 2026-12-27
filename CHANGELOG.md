@@ -2,7 +2,7 @@
 
 All notable changes to Well Geared (called GearGuide before 1.3.0) are listed here.
 
-## 1.7.0
+## 1.6.1
 
 - New at level 60, for mages and warriors: a Raid gear box at the top. Off, the suggestions are for dungeons and the
   world: 6% hit is enough, so the other stats decide, raid items are left out and the consumables are the minimum ones.
