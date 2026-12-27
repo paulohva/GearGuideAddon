@@ -23,7 +23,6 @@ local COLOR = {
 }
 local ICON_SLOT = "Interface\\PaperDoll\\UI-PaperDoll-Slot-Chest"
 local ICON_QUESTION = "Interface\\Icons\\INV_Misc_QuestionMark"
-local ICON_SETUP = "Interface\\Icons\\INV_Misc_Gear_01"
 
 local function QualityColor(q)
 	local c = q and ITEM_QUALITY_COLORS and ITEM_QUALITY_COLORS[q]
@@ -57,12 +56,12 @@ end
 local function NewRow()
 	local r = CreateFrame("Frame", nil, content)
 	r.bar = r:CreateTexture(nil, "ARTWORK")
-	r.bar:SetPoint("TOPLEFT", 0, -2)
-	r.bar:SetPoint("BOTTOMLEFT", 0, 2)
 	r.bar:SetWidth(3)
+	-- the box behind rows that go together: a quiet blue-gray, green was too strong (asked in game)
+	r.panel = r:CreateTexture(nil, "BACKGROUND")
+	r.panel:SetColorTexture(0.6, 0.7, 0.85, 0.07)
 	r.icon = r:CreateTexture(nil, "ARTWORK")
 	r.icon:SetSize(24, 24)
-	r.icon:SetPoint("TOPLEFT", 10, -2)
 	r.title = r:CreateFontString(nil, "ARTWORK", "GameFontNormal")
 	r.title:SetJustifyH("LEFT")
 	r.text = r:CreateFontString(nil, "ARTWORK", "GameFontHighlight")
@@ -114,7 +113,10 @@ local function Row()
 		rows[used] = r
 	end
 	r:Show()
-	for _, k in ipairs({ "bar", "icon", "title", "text", "sub", "state", "line", "check", "hide" }) do r[k]:Hide() end
+	for _, k in ipairs({ "bar", "icon", "title", "text", "sub", "state", "line", "check", "hide", "panel" }) do r[k]:Hide() end
+	r.bar:ClearAllPoints()
+	r.bar:SetPoint("TOPLEFT", 0, -2)
+	r.bar:SetPoint("BOTTOMLEFT", 0, 2)
 	r.check:SetScript("OnClick", nil)
 	r.hide:SetScript("OnClick", nil)
 	r.state:ClearAllPoints()
@@ -176,10 +178,11 @@ local function SubSection(title, note)
 end
 
 -- { icon, title, text, sub, state (right side), color, link (tooltip), checked + onCheck (a box on the right),
---   onHide + hideTip + hideIcon (a small button on the right, the state moves left of it) }
+--   onHide + hideTip + hideIcon (a small button on the right, the state moves left of it),
+--   left (where the text starts, the icon just before it) }
 local function Item(o)
 	local r = Row()
-	local right = (o.state or o.onCheck) and 90 or 8
+	local right, left = (o.state or o.onCheck) and 90 or 8, o.left or 42
 	if o.onHide then right = right + 20 end
 	if o.onCheck then
 		r.check:SetChecked(o.checked and true or false)
@@ -194,13 +197,15 @@ local function Item(o)
 		r.state:ClearAllPoints()
 		r.state:SetPoint("TOPRIGHT", -30, -5)
 	end
-	local textWidth = Width() - 44 - right
+	local textWidth = Width() - left - 2 - right
 	local top = -3
 	if o.color then
 		r.bar:SetColorTexture(o.color[1], o.color[2], o.color[3], 0.9)
 		r.bar:Show()
 	end
 	if o.icon then
+		r.icon:ClearAllPoints()
+		r.icon:SetPoint("TOPLEFT", left - 32, -2)
 		r.icon:SetTexture(o.icon)
 		r.icon:SetTexCoord(0.07, 0.93, 0.07, 0.93)
 		r.icon:Show()
@@ -210,7 +215,7 @@ local function Item(o)
 			local fs = r[k]
 			if k == "title" then fs:SetFontObject(GameFontNormal) end
 			fs:ClearAllPoints()
-			fs:SetPoint("TOPLEFT", 42, top)
+			fs:SetPoint("TOPLEFT", left, top)
 			fs:SetWidth(textWidth)
 			fs:SetText(o[k])
 			fs:Show()
@@ -224,6 +229,7 @@ local function Item(o)
 	r.link = o.link
 	r:EnableMouse(o.link ~= nil)
 	Place(r, math.max(30, -top + 8))
+	return r
 end
 
 local function Empty(text)
@@ -262,77 +268,72 @@ local function DiffLines(p, u)
 	return table.concat(lines, "\n")
 end
 
--- the best combination of everything the character has; only when it takes more than one change (one alone is the
--- first of the swaps)
-local function SetupSection(p)
-	local s = ns.BestSetup(p)
-	if not s or #s.changes < 2 then return end
-	Section(T("Melhor combinação com o que você tem", "Best combination of what you have"),
-		string.format(T("O equipado, as bolsas e o banco juntos, para %s: conta os bônus de conjunto e o acerto só até o limite. Faça todas as trocas; uma sozinha pode não valer a pena.",
-			"What you wear, your bags and your bank together, for %s: set bonuses count, and hit only up to the cap. Make all the swaps; one alone may not pay off."), p.spec.name))
-	local lines = { ns.DiffText(s.diff, p.spec, 6) }
-	local cap = ns.Cap(p, "hit")
-	if cap and math.abs(s.hit - s.hitNow) >= 0.05 then
-		lines[#lines + 1] = string.format(T("Acerto do equipamento: de %s%% para %s%% (limite %s%%)", "Hit from gear: from %s%% to %s%% (cap %s%%)"), ns.Num(s.hitNow), ns.Num(s.hit), ns.Num(cap))
-	end
-	for _, set in ipairs(s.sets) do
+-- one entry of the swaps: an item, or the ones that only pay off together, in a box with the gain and what they
+-- change on top and a row each below (asked in game)
+local function SwapRows(p, g)
+	local n = #g.changes
+	local lines = { ns.DiffText(g.diff, p.spec, 6) }
+	for _, set in ipairs(g.sets) do
 		local parts = {}
-		for _, b in ipairs(set.bonuses) do
-			if ns.BonusCounts(p, b) then parts[#parts + 1] = string.format(T("%s (%d peças)", "%s (%d pieces)"), ns.BonusText(p, b), b.need) end
-		end
+		for _, b in ipairs(set.bonuses) do if ns.BonusCounts(p, b) then parts[#parts + 1] = ns.BonusText(p, b) end end
 		-- (nothing about a set none of whose pieces move)
-		if #parts > 0 and #set.ins + #set.outs > 0 then
-			-- which pieces come and go: "keeps 6 pieces" alone wasn't clear to someone already wearing 6 (seen in game)
-			lines[#lines + 1] = string.format(T("|cffffd100%s: o bônus continua,|r %s", "|cffffd100%s: the bonus stays,|r %s"), ns.SetLabel(set.set), table.concat(parts, ", "))
-			if #set.ins > 0 and #set.outs > 0 then
-				lines[#lines + 1] = string.format(T("|cffa0a0a0Entra|r %s|cffa0a0a0, sai|r %s|cffa0a0a0: você usa %d peças e fica com %d.|r",
-					"%s |cffa0a0a0comes in,|r %s |cffa0a0a0goes out: you wear %d pieces and end up with %d.|r"), table.concat(set.ins, ", "), table.concat(set.outs, ", "), set.was, set.n)
-			elseif #set.outs > 0 then
-				lines[#lines + 1] = string.format(T("|cffa0a0a0Sai|r %s|cffa0a0a0: você usa %d peças e fica com %d, que bastam.|r",
-					"%s |cffa0a0a0goes out: you wear %d pieces and end up with %d, which is enough.|r"), table.concat(set.outs, ", "), set.was, set.n)
-			end
+		if #parts > 0 and set.moved then
+			lines[#lines + 1] = string.format(set.n == set.was and T("|cffffd100%s:|r continua com %d peças e mantém o bônus: %s", "|cffffd100%s:|r still %d pieces, so the bonus stays: %s")
+				or T("|cffffd100%s:|r fica com %d peças e mantém o bônus: %s", "|cffffd100%s:|r %d pieces now, the bonus stays: %s"), ns.SetLabel(set.set), set.n, table.concat(parts, ", "))
 		end
 	end
-	for _, l in ipairs(SetLines(p, s)) do lines[#lines + 1] = l end
-	Item({
-		icon = ICON_SETUP, color = COLOR.good, state = Gain(s.pct),
-		title = string.format(T("|cffffffffTotal das %d trocas abaixo, feitas juntas|r", "|cffffffffTotal of the %d swaps below, made together|r"), #s.changes), text = table.concat(lines, "\n"),
-	})
-	-- an off hand next to a new main hand, where a two-hander was: both take its place
-	local twoHand
-	for _, c in ipairs(s.changes) do
-		if c.slot == 16 and c.old and select(2, ns.Instant(c.old)) == "INVTYPE_2HWEAPON" then twoHand = c.old end
+	for _, l in ipairs(SetLines(p, g)) do lines[#lines + 1] = l end
+	local function InPlaceOf(c)
+		return c.old and ("|cffa0a0a0" .. T("no lugar de ", "in place of ") .. "|r" .. c.old .. (c.old2 and ("|cffa0a0a0" .. T(" e ", " and ") .. "|r" .. c.old2) or "")) or nil
 	end
-	for i, c in ipairs(s.changes) do
-		if c.slot == 17 and not c.old then c.old = twoHand end
-		Item({
-			icon = ItemIcon(c.link), title = "|cffffffff" .. i .. ".|r " .. c.link, link = c.link, color = COLOR.good,
+	local box, last, same
+	if n > 1 then
+		-- all in place of the same item (a staff for a dagger and an off hand): said once
+		same = InPlaceOf(g.changes[1])
+		for _, c in ipairs(g.changes) do if InPlaceOf(c) ~= same then same = nil end end
+		if same then table.insert(lines, 1, same) end
+		box = Item({
+			left = 12, color = COLOR.good, state = Gain(g.pct), sub = table.concat(lines, "\n"),
+			title = n == 2 and T("Só valem juntas: troque as duas", "Only worth it together: swap both")
+				or string.format(T("Só valem juntas: troque as %d", "Only worth it together: swap all %d"), n),
+		})
+	end
+	for _, c in ipairs(g.changes) do
+		local sub = not same and InPlaceOf(c) or nil
+		if not box then sub = (sub and (sub .. "\n") or "") .. table.concat(lines, "\n") end
+		last = Item({
+			icon = ItemIcon(c.link), title = c.link, link = c.link, left = box and 54 or nil,
+			color = not box and COLOR.good or nil, state = not box and Gain(g.pct) or nil,
 			text = ns.SlotLabel(c) .. " · " .. (c.where == "worn" and T("já equipado, muda de mão", "worn, changes hands") or Where(c.where))
 				.. (c.set and ns.Data.SET_BONUS[c.set] and (" · |cffffd100" .. string.format(T("peça de %s", "piece of %s"), ns.SetLabel(c.set)) .. "|r") or ""),
-			sub = c.old and ("|cffa0a0a0" .. T("no lugar de ", "in place of ") .. "|r" .. c.old) or nil,
+			sub = sub,
 		})
+	end
+	if box then
+		box.panel:ClearAllPoints()
+		box.panel:SetPoint("TOPLEFT", box, "TOPLEFT", 0, -2)
+		box.panel:SetPoint("BOTTOMRIGHT", last, "BOTTOMRIGHT", 0, 2)
+		box.panel:Show()
+		box.bar:ClearAllPoints()
+		box.bar:SetPoint("TOPLEFT", box, "TOPLEFT", 0, -2)
+		box.bar:SetPoint("BOTTOMLEFT", last, "BOTTOMLEFT", 0, 2)
 	end
 end
 
--- Início: only what the character already has (asked in game): the best combination, swaps, enchants it can put on
--- now, what it wears
+-- Início: only what the character already has (asked in game): swaps, enchants it can put on now, what it wears
 local function GearTab(p)
-	SetupSection(p)
-	-- swaps: the section only shows when there is something to swap, something still loading, or a bank not seen yet
-	local swaps, waiting = ns.Swaps(p)
-	if #swaps > 0 or waiting > 0 or not ns.BankSeen() then
+	-- one list (asked in game): the best of what it has, in entries that pay off alone; items go in the same entry
+	-- only when they need each other. The section only shows when there is something to swap, something still loading,
+	-- or a bank not seen yet.
+	local setup, _, waiting = ns.BestSetup(p), ns.Swaps(p)
+	local groups = setup and setup.groups or {}
+	if #groups > 0 or waiting > 0 or not ns.BankSeen() then
 		Section(T("Trocas com o que você já tem", "Swaps from what you already have"),
-			string.format(T("Itens das bolsas e do banco melhores que o equipado para %s, uma troca de cada vez. Conta os bônus de conjunto que se perdem ou ganham; não conta encantamentos: o do item antigo fica nele.",
-				"Items in your bags and bank that beat what you wear, for %s, one swap at a time. Set bonuses lost or gained count; enchants don't: the old item keeps its enchant."), p.spec.name))
+			string.format(T("O melhor das bolsas e do banco para %s. Cada troca vale sozinha; as que estão no mesmo quadro só valem juntas. Conta os bônus de conjunto; não conta encantamentos: o do item antigo fica nele.",
+				"The best of your bags and bank for %s. Each swap pays off alone; the ones in the same box only together. Set bonuses count; enchants don't: the old item keeps its enchant."), p.spec.name))
 	end
 	if not ns.BankSeen() then Empty(T("Abra o banco uma vez neste personagem para incluir o que está guardado.", "Open the bank once on this character to include what's stored there.")) end
-	for _, s in ipairs(swaps) do
-		Item({
-			icon = ItemIcon(s.link), title = s.link, link = s.link, color = COLOR.good, state = Gain(s.pct),
-			text = ns.SlotName(s.slot) .. " · " .. Where(s.where),
-			sub = DiffLines(p, s),
-		})
-	end
+	for _, g in ipairs(groups) do SwapRows(p, g) end
 	if waiting > 0 then Empty(string.format(T("Esperando o jogo mandar %d itens...", "Waiting for the game to send %d items..."), waiting)) end
 
 	-- kits, scrolls and reagents it has that go on what it wears
@@ -792,6 +793,7 @@ local function ConsRecommended(p, rows, stack, groups)
 			.. "  |cffd8d8d8" .. string.format(T("tem %d de %d", "have %d of %d"), have, #list) .. "|r",
 		text = table.concat(lines, "\n"),
 		sub = raid and T("O resto da lista é um ganho a mais.", "The rest of the list is a bonus on top.")
+			or p.level >= 60 and T("O resto da lista é um ganho a mais.", "The rest of the list is a bonus on top.")
 			or T("O resto da lista é um ganho a mais. Comida que deixa 'Bem alimentado' também dá 5% a mais de experiência ao matar.", "The rest of the list is a bonus on top. Food that gives Well Fed also gives 5% more experience from kills."),
 	})
 end
@@ -873,8 +875,15 @@ local function CapLine(p)
 	if hitCap then
 		local hit = total.hit or 0
 		local color = hit + 0.05 >= hitCap and "|cff40ff40" or "|cffff8040"
-		parts[#parts + 1] = string.format(T("Acerto do equipamento: %s%s%%|r de %s%% (chefes de raide%s)", "Hit from gear: %s%s%%|r of %s%% (raid bosses%s)"), color, ns.Num(hit), ns.Num(hitCap),
-			p.talentHit and string.format(T("; seus talentos dão %s%%", "; your talents give %s%%"), ns.Num(p.talentHit)) or "")
+		if p.talentHit then
+			-- one goal on the screen, the same number as in the priority line: gear and talents together
+			parts[#parts + 1] = string.format(p.outside and T("Acerto contra chefes de masmorra: %s%s%%|r de %s%% (%s%% do equipamento + %s%% dos talentos)", "Hit against dungeon bosses: %s%s%%|r of %s%% (%s%% from gear + %s%% from talents)")
+				or T("Acerto contra chefes de raide: %s%s%%|r de %s%% (%s%% do equipamento + %s%% dos talentos)", "Hit against raid bosses: %s%s%%|r of %s%% (%s%% from gear + %s%% from talents)"),
+				color, ns.Num(hit + p.talentHit), ns.Num(ns.HitGoal(p)), ns.Num(hit), ns.Num(p.talentHit))
+		else
+			parts[#parts + 1] = string.format(p.outside and T("Acerto do equipamento: %s%s%%|r de %s%% (chefes de masmorra)", "Hit from gear: %s%s%%|r of %s%% (dungeon bosses)")
+				or T("Acerto do equipamento: %s%s%%|r de %s%% (chefes de raide)", "Hit from gear: %s%s%%|r of %s%% (raid bosses)"), color, ns.Num(hit), ns.Num(hitCap))
+		end
 	end
 	local defCap = ns.Cap(p, "def")
 	if defCap then
@@ -890,13 +899,12 @@ local function UpdateHeader(p)
 	local _, classFile = UnitClass("player")
 	local c = classFile and RAID_CLASS_COLORS and RAID_CLASS_COLORS[classFile]
 	local name = (c and c.colorStr and ("|c" .. c.colorStr) or "|cffffffff") .. (UnitName("player") or "?") .. "|r"
-	local mode = p.level >= 60 and T("nível 60: listas de pré-raide e raide", "level 60: pre-raid and raid lists")
-		or string.format(T("subindo de nível (%d): itens para o seu nível", "levelling (%d): items for your level"), p.level)
+	local mode = string.format(T("nível %d", "level %d"), p.level)
 	-- the Gear tab says which levels it shows (options page)
 	if tab == "upgrades" and p.level < 60 then
 		local top, below = math.min(60, p.level + ns.LevelsAbove()), ns.LevelsBelow()
-		mode = below > 0 and string.format(T("subindo de nível (%d): itens do nível %d ao %d", "levelling (%d): items from level %d to %d"), p.level, math.max(1, p.level - below), top)
-			or string.format(T("subindo de nível (%d): itens até o nível %d", "levelling (%d): items up to level %d"), p.level, top)
+		mode = below > 0 and string.format(T("nível %d: itens do nível %d ao %d", "level %d: items from level %d to %d"), p.level, math.max(1, p.level - below), top)
+			or string.format(T("nível %d: itens até o nível %d", "level %d: items up to level %d"), p.level, top)
 	end
 	header.name:SetText(string.format("%s  |cffc0c0c0%s|r", name, mode))
 	header.spec:SetText(string.format(T("%s · %s%s", "%s · %s%s"), p.spec.name, D.ROLE_NAME[p.spec.role] or "",
@@ -905,7 +913,7 @@ local function UpdateHeader(p)
 			-- no points spent yet: the class's usual one
 			or T(" (padrão: sem pontos de talento)", " (default: no talent points)")))
 	-- with the tank box on, the line says whose order it is: the two orders can be nearly the same
-	header.order:SetText((p.spec.statsOf and string.format(T("Prioridade de %s: ", "%s priority: "), p.spec.statsOf) or T("Prioridade: ", "Priority: ")) .. ((p.level < 60 and D.LEVEL_ORDER[p.spec.key]) or D.STAT_ORDER[p.spec.key] or "?"))
+	header.order:SetText((p.spec.statsOf and string.format(T("Prioridade de %s: ", "%s priority: "), p.spec.statsOf) or T("Prioridade: ", "Priority: ")) .. ((p.level < 60 and D.LEVEL_ORDER[p.spec.key]) or (p.outside and D.OUTSIDE.order[p.spec.key]) or D.STAT_ORDER[p.spec.key] or "?"))
 	header.caps:SetText(CapLine(p))
 	local showPvp = tab == "upgrades"
 	header.pvp:SetShown(showPvp)
@@ -917,6 +925,14 @@ local function UpdateHeader(p)
 	header.tank.label:SetShown(dps and true or false)
 	header.tank:SetChecked(ns.TankDps())
 	header.tank.label:SetText(dps and string.format(T("Atributos de %s", "%s stats"), dps) or "")
+	-- under the tank box when there is one: the line has no room for both
+	local choice = ns.RaidChoice(p.class, p.level)
+	header.raid:SetShown(choice)
+	header.raid.label:SetShown(choice)
+	header.raid:SetChecked(not p.outside)
+	header.raid.label:SetText(T("Itens de raide", "Raid gear"))
+	header.raid:ClearAllPoints()
+	header.raid:SetPoint("TOPRIGHT", -110, dps and -47 or -27)
 end
 
 local function SpecMenu(owner)
@@ -1018,6 +1034,25 @@ local function BuildHeader()
 	tank.label = header:CreateFontString(nil, "ARTWORK", "GameFontHighlightSmall")
 	tank.label:SetPoint("RIGHT", tank, "LEFT", -2, 0)
 	header.tank = tank
+	-- raid gear or not, on the same line, on every tab (asked in game): Core.lua, ns.SetRaid
+	local raid = CreateFrame("CheckButton", nil, header)
+	raid:SetSize(20, 20)
+	raid:SetPoint("TOPRIGHT", -110, -27)
+	raid:SetNormalTexture("Interface\\Buttons\\UI-CheckBox-Up")
+	raid:SetPushedTexture("Interface\\Buttons\\UI-CheckBox-Down")
+	raid:SetHighlightTexture("Interface\\Buttons\\UI-CheckBox-Highlight", "ADD")
+	raid:SetCheckedTexture("Interface\\Buttons\\UI-CheckBox-Check")
+	raid:SetScript("OnClick", function(self) ns.SetRaid(self:GetChecked() and true or false) end)
+	raid:SetScript("OnEnter", function(self)
+		GameTooltip:SetOwner(self, "ANCHOR_LEFT")
+		GameTooltip:SetText(T("Marcado: prioridades contra chefes de raide, itens que caem em raides e os consumíveis para levar.\nDesmarcado: masmorras e mundo. Basta 6% de acerto, então os outros atributos decidem, e os itens de raide ficam de fora.",
+			"On: priorities against raid bosses, items that drop in raids and the consumables to take there.\nOff: dungeons and the world. 6% hit is enough, so the other stats decide, and raid items are left out."), 1, 1, 1, 1, true)
+		GameTooltip:Show()
+	end)
+	raid:SetScript("OnLeave", function() GameTooltip:Hide() end)
+	raid.label = header:CreateFontString(nil, "ARTWORK", "GameFontHighlightSmall")
+	raid.label:SetPoint("RIGHT", raid, "LEFT", -2, 0)
+	header.raid = raid
 	-- a small, quiet gear at the top right, as in the sister addons: the options page. It closes the window, which
 	-- would cover them. Not in the title bar: its art covers it there.
 	local gear = CreateFrame("Button", nil, header)
@@ -1393,6 +1428,7 @@ local function Why(id)
 			end
 		end
 		print(T("  listas: ", "  lists: ") .. (#lists > 0 and table.concat(lists, ", ") or "-") .. T("  origem: ", "  origin: ") .. item.src.kind)
+		if p.outside and item.src.kind == "raid" then print(T("  cai em raide, e a caixa Itens de raide está desmarcada: fica de fora.", "  drops in a raid, and the Raid gear box is off: left out.")) end
 	end
 	local can, why = ns.CanWear(p, id, true, ns.LevelsAbove())
 	print(T("  pode usar: ", "  can wear: ") .. (can and T("sim", "yes") or (T("não (", "no (") .. tostring(why) .. ")")))

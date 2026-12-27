@@ -391,6 +391,7 @@ function ns.Player()
 	if spec and spec.role == "tank" and me and me.tankDps then spec = D.TANK_DPS[spec.key] or spec end
 	points = points or TalentPoints()
 	return { class = class, level = level, spec = spec, auto = auto, points = points, talentHit = TalentHit(class, spec, points),
+		outside = ns.RaidChoice(class, level) and me and me.noRaid or nil,
 		faction = UnitFactionGroup and UnitFactionGroup("player") or nil }
 end
 
@@ -399,6 +400,14 @@ function ns.TankDps() return me and me.tankDps or false end
 function ns.SetTankDps(on)
 	if not me then return end
 	me.tankDps = on and true or nil
+	if ns.OnDataChanged then ns.OnDataChanged() end
+end
+
+-- raid gear or not (D.OUTSIDE): a box in the window at level 60, kept per character; on until it is turned off
+function ns.RaidChoice(class, level) return level >= 60 and D.OUTSIDE.classes[class] or false end
+function ns.SetRaid(on)
+	if not me then return end
+	me.noRaid = not on or nil
 	if ns.OnDataChanged then ns.OnDataChanged() end
 end
 

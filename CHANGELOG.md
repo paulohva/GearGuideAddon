@@ -2,6 +2,17 @@
 
 All notable changes to Well Geared (called GearGuide before 1.3.0) are listed here.
 
+## 1.6.1
+
+- New at level 60, for mages and warriors: a Raid gear box at the top. Off, the suggestions are for dungeons and the
+  world: 6% hit is enough, so the other stats decide, raid items are left out and the consumables are the minimum ones.
+  It is on by default and each character keeps its own choice. The other classes come later.
+- Home: one list of swaps, the best combination of what you wear, your bags and your bank. Each swap in the list pays off
+  alone; items that only pay off together, like a dagger and an off hand for a staff, are in one box.
+- Home: swaps that bring less than half a percent are no longer suggested.
+- Mage: the hit line shows gear and talents together, against the same goal as the priority line.
+- The line next to the character's name is shorter: just the level.
+
 ## 1.6.0
 
 - Set bonuses count: an item that breaks a set loses what the bonus gave, one that completes it gets it, and the row says

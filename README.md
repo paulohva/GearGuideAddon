@@ -8,7 +8,7 @@ what is in your bags and bank, your class, level and talents, and shows:
 - **Home (`/wellgeared`):** only what you already have. Items in your bags and bank that beat what you wear, with
   the gain and the stat changes; enchants you can put on now, from an armor kit, a ready scroll or all the reagents;
   then what you wear, slot by slot, with the enchant it has.
-  Set bonuses count, and when several swaps only pay off together it shows the best combination.
+  Set bonuses count, and items that only pay off together are shown as one swap.
 - **Enchants:** for each slot, the best enchant and a low-cost one, with what it does and how to get it: the
   Enchanting skill, where the formula comes from, the reagents and their cost, and the ready scroll's auction price.
   The low-cost one is an enchant for sale ready on the auction house when there is any (with Auctionator).

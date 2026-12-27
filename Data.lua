@@ -270,6 +270,23 @@ D.HIT_TALENTS = {
 	MAGE = { [29438] = { per = 2 }, [11222] = { per = 1, spec = "arcane" } }, -- Precision, Arcane Focus
 }
 
+-- level 60 outside raids (a box in the window, asked in game): dungeon bosses go up to level 62, two above the
+-- character, so 6% hit is enough for spells and for melee abilities, and 435 Defense (115 from gear) stops their
+-- crits. The weights are the raid ones: without the need for hit, the rest of the order decides. Only these
+-- classes so far.
+D.OUTSIDE = {
+	classes = { MAGE = true, WARRIOR = true },
+	hit = 6, def = 115,
+	order = {
+		arms = P("acerto até 6% > Força > crítico > Agilidade", "hit to 6% > Strength > crit > Agility"),
+		fury = P("acerto até 6% > crítico > Força > Agilidade", "hit to 6% > crit > Strength > Agility"),
+		protwar = P("Defesa 435 > Vigor > acerto", "Defense 435 > Stamina > hit"),
+		arcane = P("acerto até 6% > dano mágico > crítico e aceleração > penetração > Intelecto", "hit to 6% > spell damage > crit and haste > piercing > Intellect"),
+		fire = P("acerto até 6% > dano mágico > crítico > aceleração > penetração > Intelecto", "hit to 6% > spell damage > crit > haste > piercing > Intellect"),
+		frost = P("acerto até 6% > dano mágico > crítico e aceleração > penetração > Intelecto", "hit to 6% > spell damage > crit and haste > piercing > Intellect"),
+	},
+}
+
 -- the spec used before any talent point (below level 10)
 D.DEFAULT_SPEC = {
 	WARRIOR = "arms", PALADIN = "ret", HUNTER = "bm", ROGUE = "combat", PRIEST = "shadow",
