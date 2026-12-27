@@ -2,25 +2,29 @@
 
 All notable changes to Well Geared (called GearGuide before 1.3.0) are listed here.
 
+## 1.7.0
+
+- New at level 60, for mages and warriors: a Raid gear box at the top. Off, the suggestions are for dungeons and the
+  world: 6% hit is enough, so the other stats decide, raid items are left out and the consumables are the minimum ones.
+  It is on by default and each character keeps its own choice. The other classes come later.
+- Home: one list of swaps, the best combination of what you wear, your bags and your bank. Each swap in the list pays off
+  alone; items that only pay off together, like a dagger and an off hand for a staff, are in one box.
+- Home: swaps that bring less than half a percent are no longer suggested.
+- Mage: the hit line shows gear and talents together, against the same goal as the priority line.
+- The line next to the character's name is shorter: just the level.
+
 ## 1.6.0
 
 - Set bonuses count: an item that breaks a set loses what the bonus gave, one that completes it gets it, and the row says
   which bonus is lost or gained. Hit from a set counts towards the cap. Bonuses that are effects are shown, not counted.
-- Home: the swaps are the best combination of what you wear, your bags and your bank, with hit only up to the cap. Each
-  swap in the list pays off alone; items that only pay off together, like a dagger and an off hand for a staff, are in
-  one box.
+- Home: the best combination of what you wear, your bags and your bank, when it takes more than one swap: set pieces
+  together, and hit only up to the cap.
 - Mage: the hit you need from gear follows your own points in Precision (and Arcane Focus, for Arcane).
 - Mage: stat values reviewed for the December changes. Spell piercing is worth much more, crit more on every spec, haste
   more for Frost and Arcane, Intellect more for Fire and Arcane. Hit up to the cap still comes first.
 - Mage: Arcanum of Rapidity (1% haste) now counts for spells: Arcane wants it on head and legs, Frost on one of them with
   Arcanum of Focus on the other, and Fire keeps Focus on both.
 - Fixed: the 1% haste enchant on gloves was not recognized.
-- New at level 60, for mages and warriors: a Raid gear box at the top. Off, the suggestions are for dungeons and the
-  world: 6% hit is enough, so the other stats decide, raid items are left out and the consumables are the minimum ones.
-  It is on by default and each character keeps its own choice. The other classes come later.
-- Mage: the hit line shows gear and talents together, against the same goal as the priority line.
-- Home: swaps that bring less than half a percent are no longer suggested.
-- The line next to the character's name is shorter: just the level.
 - `/wellgeared stats` also lists the sets you wear and what each bonus adds.
 
 ## 1.5.1
