@@ -2,6 +2,15 @@
 
 All notable changes to Well Geared (called GearGuide before 1.3.0) are listed here.
 
+## 1.6.3
+
+- Arcane mage: values reviewed for the raid build with 16 points in Fire. Spell damage comes first; damage of a single
+  school is worth less, and Fire damage now counts too.
+- Arcane mage: a raid list, with 38 items from Hyjal Summit, The Barrow Deeps, Onyxia's Lair and outside the raids. The
+  Raid gear box turns the raid ones on or off.
+- Arcane mage: Magician's Cord, from Pix Xizzix, is among the belts.
+- Arcane mage: Arcane Power is the best enchant for the gloves, with Minor Haste next, and Major Intellect for the chest.
+
 ## 1.6.2
 
 - Warrior: stat values reviewed for level 60. Agility is worth a little more and crit a little less for Arms and Fury,
