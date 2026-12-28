@@ -153,7 +153,8 @@ D.PERCENT = { hit = true, crit = true, haste = true, exp = true, dodge = true, p
 -- specs per class. tree = talent tab (1, 2, 3) that picks this spec automatically (the one with the most
 -- points); a spec without tree is only chosen by hand.
 -- caps: gear needed for raid bosses, only at level 60: before that no stat has a goal (asked in game), and the
--- weights are D.LEVEL_W's.
+-- weights are D.LEVEL_W's. exp: a raid boss dodges 6.5%; past that, expertise only takes from its parries, which
+-- only tanks face. def.talents = the points of Defense the cap already takes for granted from talents.
 -- minArmor: the lightest armor offered (3 = mail; plate too from level 40): no cloth or leather for these specs, but
 -- the ones on the spec's own lists. dualWield: fights with two weapons, no two-handers offered (asked in game),
 -- unless the character wears one.
@@ -164,14 +165,14 @@ local function Spec(t) return t end
 D.SPECS = {
 	WARRIOR = {
 		Spec{ key = "arms", tree = 1, minArmor = 3, role = "dps", name = P("Armas", "Arms"), melee = true, spell = false,
-			caps = { hit = { cap = 8, base = 8, after = 0.1 } },
-			w = { str = 1, agi = 0.6, ap = 0.5, crit = 15, hit = 17, haste = 10, exp = 9, sta = 0.05, mdps = 6 } },
+			caps = { hit = { cap = 8, base = 8, after = 0.1 }, exp = { cap = 6.5, after = 0 } },
+			w = { str = 1, agi = 0.7, ap = 0.5, crit = 14, hit = 17, haste = 10, exp = 9, sta = 0.05, mdps = 7 } },
 		Spec{ key = "fury", tree = 2, minArmor = 3, dualWield = true, role = "dps", name = P("Fúria", "Fury"), melee = true,
-			caps = { hit = { cap = 8, base = 8, after = 0.25 } },
-			w = { str = 1, agi = 0.6, ap = 0.5, crit = 15, hit = 17, haste = 10, exp = 9, sta = 0.05, mdps = 5 } },
+			caps = { hit = { cap = 8, base = 8, after = 0.25 }, exp = { cap = 6.5, after = 0 } },
+			w = { str = 1, agi = 0.65, ap = 0.5, crit = 13.5, hit = 17, haste = 10, exp = 9, sta = 0.05, mdps = 5 } },
 		Spec{ key = "protwar", tree = 3, minArmor = 3, shield = true, role = "tank", name = P("Proteção", "Protection"), melee = true,
-			caps = { hit = { cap = 8, base = 8, after = 0.2 }, def = { cap = 120, after = 0.3 } },
-			w = { def = 1.5, sta = 1, dodge = 12, parry = 10, block = 5, blockv = 0.3, armor = 0.02, str = 0.5, agi = 0.5, hit = 6, exp = 5, ap = 0.2, mdps = 1 } },
+			caps = { hit = { cap = 8, base = 8, after = 0.2 }, def = { cap = 120, after = 0.3, talents = 20 }, exp = { cap = 6.5, after = 0.4 } },
+			w = { def = 1.5, sta = 1, dodge = 12, parry = 10, block = 5, blockv = 0.3, armor = 0.02, str = 0.5, agi = 0.5, crit = 5, hit = 6, exp = 18, ap = 0.2, mdps = 1 } },
 	},
 	PALADIN = {
 		Spec{ key = "holypal", tree = 1, role = "heal", name = P("Sagrado", "Holy"), healer = true,
@@ -265,8 +266,10 @@ D.SPECS = {
 }
 
 -- talents that give hit, percent per point: with them the hit a character needs from gear is its own, not the usual
--- build's (caps.hit.cap). spec = only that spec's spells. Only the mage so far.
+-- build's (caps.hit.cap). spec = only that spec. The warrior has none for the main hand: off = by rank, hit for the
+-- off hand only, shown in the header, the goal stays the same; def = Defense per point, for the Defense goal.
 D.HIT_TALENTS = {
+	WARRIOR = { [1323963] = { off = { 4, 7, 10 }, spec = "fury" }, [12297] = { def = 4, spec = "protwar" } }, -- Furious Precision, Anticipation
 	MAGE = { [29438] = { per = 2 }, [11222] = { per = 1, spec = "arcane" } }, -- Precision, Arcane Focus
 }
 
@@ -280,7 +283,7 @@ D.OUTSIDE = {
 	order = {
 		arms = P("acerto até 6% > Força > crítico > Agilidade", "hit to 6% > Strength > crit > Agility"),
 		fury = P("acerto até 6% > crítico > Força > Agilidade", "hit to 6% > crit > Strength > Agility"),
-		protwar = P("Defesa 435 > Vigor > acerto", "Defense 435 > Stamina > hit"),
+		protwar = P("Defesa 435 > perícia até 6,5% > Vigor > acerto", "Defense 435 > expertise to 6.5% > Stamina > hit"),
 		arcane = P("acerto até 6% > dano mágico > crítico e aceleração > penetração > Intelecto", "hit to 6% > spell damage > crit and haste > piercing > Intellect"),
 		fire = P("acerto até 6% > dano mágico > crítico > aceleração > penetração > Intelecto", "hit to 6% > spell damage > crit > haste > piercing > Intellect"),
 		frost = P("acerto até 6% > dano mágico > crítico e aceleração > penetração > Intelecto", "hit to 6% > spell damage > crit and haste > piercing > Intellect"),
@@ -353,7 +356,7 @@ end
 D.STAT_ORDER = {
 	arms = P("Acerto até 8% > Força > crítico > Agilidade", "Hit to 8% > Strength > crit > Agility"),
 	fury = P("Acerto até 8% > crítico > Força > Agilidade", "Hit to 8% > crit > Strength > Agility"),
-	protwar = P("Defesa 440 > Vigor > acerto", "Defense 440 > Stamina > hit"),
+	protwar = P("Defesa 440 > perícia até 6,5% > Vigor > acerto", "Defense 440 > expertise to 6.5% > Stamina > hit"),
 	holypal = P("cura > Intelecto e crítico > mana a cada 5 s e Espírito", "healing > Intellect and crit > mp5 and Spirit"),
 	protpal = P("Defesa 440 > Vigor e dano mágico > acerto 8% e perícia 6,5%", "Defense 440 > Stamina and spell power > hit 8% and expertise 6.5%"),
 	ret = P("acerto 8% e perícia 6,5% > Força e dano mágico > Intelecto e crítico", "hit 8% and expertise 6.5% > Strength and spell damage > Intellect and crit"),
@@ -694,7 +697,7 @@ D.CONS = {
 	[13453] = { "elixir", P("18 Força e 18 Vigor, 1 h", "18 Strength and 18 Stamina, 1 hr") },
 	[20004] = { "elixir", P("20 vida a cada 5 s, 1 h", "20 health every 5 s, 1 hr") },
 	[9088] = { "elixir", P("10 resist. a Sombra; doença em quem bate", "10 Shadow resistance; disease on attackers") },
-	[8410] = { "other", P("25 Força ou Agilidade, 1 h (Barreira do Inferno)", "25 Strength or Agility, 1 hr (Blasted Lands)") },
+	[8410] = { "other", P("25 Força ou Agilidade, 1 h (Barreira do Inferno)", "25 Strength or Agility, 1 hr (Blasted Lands)"), 45 }, -- the quest's level; the game gives the item none
 	[12820] = { "other", P("35 poder de ataque corpo a corpo, 30 min", "35 melee attack power, 30 min") },
 	[246948] = { "other", P("35 poder de ataque corpo a corpo, 30 min", "35 melee attack power, 30 min") },
 	[12451] = { "other", P("30 Força, 30 min (Hibérnia, não se vende)", "30 Strength, 30 min (Winterspring, can't be sold)") },

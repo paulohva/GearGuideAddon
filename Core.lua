@@ -320,10 +320,11 @@ local function TalentPoints()
 end
 ns.TalentPoints = TalentPoints
 
--- the hit the character's own talents give the spec (D.HIT_TALENTS); nil when it isn't known: another class, a client
--- without these functions, or a spec chosen by hand that isn't the one the points are in
+-- what the character's own talents give the spec (D.HIT_TALENTS): hit, off hand hit, Defense. Each is nil when the
+-- class has no such talent, and all of them when it isn't known: another class, a client without these functions, or a
+-- spec chosen by hand that isn't the one the points are in
 local hitTalents = {}
-local function TalentHit(class, spec, points)
+local function TalentStats(class, spec, points)
 	local list, traits = D.HIT_TALENTS[class], C_Traits
 	local most = math.max(points[1], points[2], points[3])
 	if not list or not spec or most == 0 or points[spec.tree or 0] ~= most then return nil end
@@ -350,11 +351,16 @@ local function TalentHit(class, spec, points)
 		if not known then return nil end
 		hitTalents.ranks = ranks
 	end
-	local hit = 0
+	local hit, off, def
 	for spell, t in pairs(list) do
-		if not t.spec or t.spec == spec.key then hit = hit + (hitTalents.ranks[spell] or 0) * t.per end
+		if not t.spec or t.spec == spec.key then
+			local rank = hitTalents.ranks[spell] or 0
+			if t.per then hit = (hit or 0) + rank * t.per end
+			if t.off then off = t.off[math.min(rank, #t.off)] or 0 end
+			if t.def then def = rank * t.def end
+		end
 	end
-	return hit
+	return hit, off, def
 end
 
 local function SpecByKey(class, key)
@@ -390,7 +396,9 @@ function ns.Player()
 	if not spec then spec, points = ns.AutoSpec(class) end
 	if spec and spec.role == "tank" and me and me.tankDps then spec = D.TANK_DPS[spec.key] or spec end
 	points = points or TalentPoints()
-	return { class = class, level = level, spec = spec, auto = auto, points = points, talentHit = TalentHit(class, spec, points),
+	local talentHit, talentOff, talentDef = TalentStats(class, spec, points)
+	return { class = class, level = level, spec = spec, auto = auto, points = points,
+		talentHit = talentHit, talentOff = talentOff, talentDef = talentDef,
 		outside = ns.RaidChoice(class, level) and me and me.noRaid or nil,
 		faction = UnitFactionGroup and UnitFactionGroup("player") or nil }
 end
