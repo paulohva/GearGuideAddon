@@ -2,6 +2,18 @@
 
 All notable changes to Well Geared (called GearGuide before 1.3.0) are listed here.
 
+## 1.6.2
+
+- Warrior: stat values reviewed for level 60. Agility is worth a little more and crit a little less for Arms and Fury,
+  and weapon damage more for Arms. For Protection, expertise is worth much more and crit now counts.
+- Warrior: expertise has a goal of 6.5%. Past it, it no longer counts for Arms and Fury, and counts little for Protection.
+- Warrior: your own talents count. Protection needs more Defense from gear with fewer than 5 points in Anticipation, and
+  Fury sees the off-hand hit from Furious Precision next to the hit goal.
+- Warrior: many more raid items on the lists of the three specs, from Hyjal Summit, The Barrow Deeps and Onyxia's Lair.
+- Fixed: eight raid boss items counted as dungeon drops, so they were suggested with the Raid gear box off.
+- Consumables: the Blasted Lands buff shows up only from level 45, the level of its quest.
+- Consumables: the box on top has no star any more; only the recommended kinds in the list have it.
+
 ## 1.6.1
 
 - New at level 60, for mages and warriors: a Raid gear box at the top. Off, the suggestions are for dungeons and the
