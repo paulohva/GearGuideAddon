@@ -229,9 +229,10 @@ D.SPECS = {
 			w = { heal = 1, crit = 6, int = 0.5, spi = 0.25, mp5 = 1, sta = 0.05 } },
 	},
 	MAGE = {
+		-- the raid build has 16 points in Fire and casts both schools: one school's damage is worth less than spell damage
 		Spec{ key = "arcane", tree = 1, role = "dps", name = P("Arcano", "Arcane"), spell = true,
 			caps = { hit = { cap = 11, base = 17, after = 0.05 } },
-			w = { sp = 1, arcane = 1, hit = 12, crit = 10, pen = 2.7, haste = 11, int = 0.8, spi = 0.1, sta = 0.05 } },
+			w = { sp = 1, arcane = 0.6, fire = 0.4, hit = 12, crit = 10, pen = 2.7, haste = 11, int = 0.8, spi = 0.1, sta = 0.05 } },
 		Spec{ key = "fire", tree = 2, role = "dps", name = P("Fogo", "Fire"), spell = true,
 			caps = { hit = { cap = 11, base = 17, after = 0.05 } },
 			w = { sp = 1, fire = 1, hit = 12, crit = 11, haste = 6, pen = 2, int = 0.37, sta = 0.05 } },
@@ -600,7 +601,8 @@ D.ENCHANTS = {
 	ele = Copy(CASTER, { head = { "head", 18330, 11649 }, hands = { "hands", 1248645, 252487 }, feet = { "feet", 252487, 20020 }, weapon = { "weapon", 1248805, 23804 }, offhand = false, twohand = { "twohand", 1219580 } }),
 	enh = Copy(STRENGTH, { head = { "head", 18329, 11645 }, legs = { "legs", 18329, 252488 }, back = { "back", 1219587, 25084 }, hands = { "hands", 1248640, 13948 }, feet = { "feet", 20023, 252488 }, twohand = { "twohand", 1248805, 20034 }, weapon = false }),
 	restosha = Copy(HEALER, { back = { "back", 25084, 20014 }, chest = { "chest", 20028, 252487 }, feet = { "feet", 20024, 13890 }, weapon = { "weapon", 23803, 1248757 }, offhand = { "offhand", 1219579 } }),
-	arcane = Copy(CASTER, { head = { "head", 18329, 18330 }, legs = { "legs", 18329, { 18330, 252487 } }, feet = { "feet", 252487, 20020 } }),
+	-- Intellect is worth more here than for the others (Arcane Blast, Arcane Mind)
+	arcane = Copy(CASTER, { chest = { "chest", 20028, 252487 }, hands = { "hands", 1213626, { 13948, 252487 } }, head = { "head", 18329, 18330 }, legs = { "legs", 18329, { 18330, 252487 } }, feet = { "feet", 252487, 20020 } }),
 	fire = Copy(CASTER, { head = { "head", 18330, 18329 }, legs = { "legs", 18330, { 252487, 18329 } } }),
 	-- one of each, on either slot (ns.Enchants swaps the two when they are worn the other way round)
 	frost = Copy(CASTER, { head = { "head", 18329, 18330 }, legs = { "legs", 18330, { 18329, 252487 } } }),
