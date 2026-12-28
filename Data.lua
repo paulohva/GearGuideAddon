@@ -219,14 +219,15 @@ D.SPECS = {
 			w = { sp = 1, shadow = 1, hit = 12, crit = 5, int = 0.25, spi = 0.2, haste = 6, pen = 0.4, sta = 0.05 } },
 	},
 	SHAMAN = {
+		-- hit: Tidal Focus gives 5% to the usual Elemental build and 1% to the Enhancement one (D.HIT_TALENTS)
 		Spec{ key = "ele", tree = 1, role = "dps", name = P("Elemental", "Elemental"), spell = true,
-			caps = { hit = { cap = 17, base = 17, after = 0.05 } },
-			w = { sp = 1, nature = 0.95, hit = 12, crit = 9, int = 0.35, mp5 = 0.6, spi = 0.1, haste = 6, sta = 0.05 } },
+			caps = { hit = { cap = 12, base = 17, after = 0.05 } },
+			w = { sp = 1, nature = 0.7, fire = 0.15, hit = 12, crit = 9, haste = 9, pen = 1.8, int = 0.25, mp5 = 0.2, spi = 0.1, sta = 0.05 } },
 		Spec{ key = "enh", tree = 2, role = "dps", name = P("Aperfeiçoamento", "Enhancement"), melee = true,
-			caps = { hit = { cap = 8, base = 8, after = 0.1 } },
-			w = { str = 1, agi = 0.7, ap = 0.5, int = 0.3, hit = 15, crit = 12, haste = 10, exp = 8, sta = 0.05, mdps = 6 } },
+			caps = { hit = { cap = 7, base = 8, after = 0.1 }, exp = { cap = 6.5, after = 0 } },
+			w = { str = 1, agi = 0.7, ap = 0.5, int = 0.8, sp = 0.5, nature = 0.35, fire = 0.15, hit = 23, exp = 20, crit = 15, haste = 10, pen = 1.4, mp5 = 0.2, sta = 0.05, mdps = 6 } },
 		Spec{ key = "restosha", tree = 3, role = "heal", name = P("Restauração", "Restoration"), healer = true,
-			w = { heal = 1, crit = 6, int = 0.5, spi = 0.25, mp5 = 1, sta = 0.05 } },
+			w = { heal = 1, crit = 8, haste = 4, int = 0.5, spi = 0.3, mp5 = 1, sta = 0.05 } },
 	},
 	MAGE = {
 		-- the raid build has 16 points in Fire and casts both schools: one school's damage is worth less than spell damage
@@ -272,6 +273,7 @@ D.SPECS = {
 D.HIT_TALENTS = {
 	WARRIOR = { [1323963] = { off = { 4, 7, 10 }, spec = "fury" }, [12297] = { def = 4, spec = "protwar" } }, -- Furious Precision, Anticipation
 	MAGE = { [29438] = { per = 2 }, [11222] = { per = 1, spec = "arcane" } }, -- Precision, Arcane Focus
+	SHAMAN = { [16179] = { per = 1 } }, -- Tidal Focus: melee and spells
 }
 
 -- level 60 outside raids (a box in the window, asked in game): dungeon bosses go up to level 62, two above the
@@ -279,12 +281,15 @@ D.HIT_TALENTS = {
 -- crits. The weights are the raid ones: without the need for hit, the rest of the order decides. Only these
 -- classes so far.
 D.OUTSIDE = {
-	classes = { MAGE = true, WARRIOR = true },
+	classes = { MAGE = true, WARRIOR = true, SHAMAN = true },
 	hit = 6, def = 115,
 	order = {
 		arms = P("acerto até 6% > Força > crítico > Agilidade", "hit to 6% > Strength > crit > Agility"),
 		fury = P("acerto até 6% > crítico > Força > Agilidade", "hit to 6% > crit > Strength > Agility"),
 		protwar = P("Defesa 435 > perícia até 6,5% > Vigor > acerto", "Defense 435 > expertise to 6.5% > Stamina > hit"),
+		ele = P("acerto até 6% > dano mágico > aceleração e crítico > penetração > Intelecto", "hit to 6% > spell damage > haste and crit > piercing > Intellect"),
+		enh = P("acerto até 6% > perícia até 6,5% > crítico > Força > Intelecto > Agilidade", "hit to 6% > expertise to 6.5% > crit > Strength > Intellect > Agility"),
+		restosha = P("cura > crítico > aceleração > Intelecto, Espírito e mana a cada 5 s", "healing > crit > haste > Intellect, Spirit and mp5"),
 		arcane = P("acerto até 6% > dano mágico > crítico e aceleração > penetração > Intelecto", "hit to 6% > spell damage > crit and haste > piercing > Intellect"),
 		fire = P("acerto até 6% > dano mágico > crítico > aceleração > penetração > Intelecto", "hit to 6% > spell damage > crit > haste > piercing > Intellect"),
 		frost = P("acerto até 6% > dano mágico > crítico e aceleração > penetração > Intelecto", "hit to 6% > spell damage > crit and haste > piercing > Intellect"),
@@ -302,6 +307,7 @@ D.ROLE_NAME = { dps = "DPS", heal = P("Cura", "Healing"), tank = P("Tanque", "Ta
 -- the spec's stat order, shown in the window (short, in both languages)
 -- before level 60 (the healers keep their weights and order: neither has hit): the levelling order, checked on
 -- 2026-12-23. Hit is worth little, whatever the level: mobs of the character's level are rarely missed.
+-- The shaman's has none at all (asked in game).
 D.LEVEL_W = {
 	-- Arms and Fury: Agility (crit) before Stamina (asked in game)
 	arms = { mdps = 7, str = 1, ap = 0.5, agi = 0.5, sta = 0.3, armor = 0.005, crit = 5, haste = 4, exp = 1.5, hit = 1.5 },
@@ -317,8 +323,8 @@ D.LEVEL_W = {
 	combat = { mdps = 6, crit = 6, agi = 1, ap = 0.5, str = 0.5, sta = 0.3, haste = 4, exp = 1.5, hit = 1.5 },
 	sub = { mdps = 5, crit = 6, agi = 1, ap = 0.5, str = 0.5, sta = 0.3, haste = 4, exp = 1.5, hit = 1.5 },
 	shadow = { sp = 1, shadow = 1, int = 0.8, sta = 0.4, spi = 0.4, mp5 = 0.6, crit = 3, haste = 3, hit = 1 },
-	ele = { sp = 1, nature = 0.95, crit = 4, int = 0.5, spi = 0.35, sta = 0.3, mp5 = 0.6, haste = 3, hit = 1 },
-	enh = { mdps = 6, str = 1, ap = 0.5, int = 0.5, crit = 5, sp = 0.4, agi = 0.35, sta = 0.3, haste = 4, exp = 1.5, hit = 1.5 },
+	ele = { sp = 1, nature = 0.95, crit = 4, int = 0.5, spi = 0.35, sta = 0.3, mp5 = 0.6, haste = 3 },
+	enh = { mdps = 6, str = 1, ap = 0.5, int = 0.5, crit = 5, sp = 0.4, agi = 0.35, sta = 0.3, haste = 4, exp = 1.5 },
 	arcane = { sp = 1, arcane = 1, int = 1, spi = 0.5, mp5 = 0.8, sta = 0.3, crit = 3, haste = 3, hit = 1 },
 	fire = { sp = 1, fire = 1, int = 0.6, mp5 = 0.5, sta = 0.35, spi = 0.25, crit = 4, haste = 3, hit = 1 },
 	frost = { sp = 1, frost = 1, int = 0.6, mp5 = 0.5, sta = 0.35, spi = 0.25, crit = 4, haste = 3, hit = 1 },
@@ -371,9 +377,9 @@ D.STAT_ORDER = {
 	disc = P("cura > Intelecto > Espírito e mana a cada 5 s > crítico", "healing > Intellect > Spirit and mp5 > crit"),
 	holypri = P("cura > Espírito > mana a cada 5 s e Intelecto > crítico", "healing > Spirit > mp5 and Intellect > crit"),
 	shadow = P("acerto até 17% (12% do equipamento) > dano de Sombra > crítico > Intelecto", "hit to 17% (12% from gear) > Shadow damage > crit > Intellect"),
-	ele = P("acerto > dano mágico > crítico > mana", "hit > spell damage > crit > mana"),
-	enh = P("acerto > Força e Agilidade > crítico > mana", "hit > Strength and Agility > crit > mana"),
-	restosha = P("cura > crítico > Intelecto, Espírito e mana a cada 5 s", "healing > crit > Intellect, Spirit and mp5"),
+	ele = P("acerto até 17% > dano mágico > aceleração e crítico > penetração > Intelecto", "hit to 17% > spell damage > haste and crit > piercing > Intellect"),
+	enh = P("acerto até 8% > perícia até 6,5% > crítico > Força > Intelecto > Agilidade", "hit to 8% > expertise to 6.5% > crit > Strength > Intellect > Agility"),
+	restosha = P("cura > crítico > aceleração > Intelecto, Espírito e mana a cada 5 s", "healing > crit > haste > Intellect, Spirit and mp5"),
 	arcane = P("acerto até 17% > dano mágico > crítico e aceleração > penetração > Intelecto", "hit to 17% > spell damage > crit and haste > piercing > Intellect"),
 	fire = P("acerto até 17% > dano mágico > crítico > aceleração > penetração > Intelecto", "hit to 17% > spell damage > crit > haste > piercing > Intellect"),
 	frost = P("acerto até 17% > dano mágico > crítico e aceleração > penetração > Intelecto", "hit to 17% > spell damage > crit and haste > piercing > Intellect"),
@@ -598,9 +604,9 @@ D.ENCHANTS = {
 	disc = Copy(HEALER, { head = { "head", 18330, 11645 }, chest = { "chest", 20028, 20025 }, wrist = { "wrist", 23802, 23801 }, offhand = { "offhand", 1219579 } }),
 	holypri = Copy(HEALER, { chest = { "chest", 20025, 20028 }, wrist = { "wrist", 23802, 23801 } }),
 	shadow = Copy(CASTER, { back = { "back", 20014, 13794 }, hands = { "hands", 252487, 13948 }, feet = { "feet", 252487, 20020 }, weapon = { "weapon", 23804, 1248805 }, head = { "head", 18330, 11649 } }),
-	ele = Copy(CASTER, { head = { "head", 18330, 11649 }, hands = { "hands", 1248645, 252487 }, feet = { "feet", 252487, 20020 }, weapon = { "weapon", 1248805, 23804 }, offhand = false, twohand = { "twohand", 1219580 } }),
-	enh = Copy(STRENGTH, { head = { "head", 18329, 11645 }, legs = { "legs", 18329, 252488 }, back = { "back", 1219587, 25084 }, hands = { "hands", 1248640, 13948 }, feet = { "feet", 20023, 252488 }, twohand = { "twohand", 1248805, 20034 }, weapon = false }),
-	restosha = Copy(HEALER, { back = { "back", 25084, 20014 }, chest = { "chest", 20028, 252487 }, feet = { "feet", 20024, 13890 }, weapon = { "weapon", 23803, 1248757 }, offhand = { "offhand", 1219579 } }),
+	ele = Copy(CASTER, { head = { "head", 18329, 18330 }, legs = { "legs", 18329, { 18330, 252487 } }, hands = { "hands", 1248645, 252487 }, feet = { "feet", 252487, 20020 }, weapon = { "weapon", 1248805, 23804 }, offhand = { "offhand", 1219579 }, twohand = { "twohand", 1219580 } }),
+	enh = Copy(STRENGTH, { head = { "head", 18329, 11645 }, legs = { "legs", 18329, 252488 }, back = { "back", 1219587, 25084 }, hands = { "hands", 1248640, 13948 }, feet = { "feet", 20023, 252488 }, twohand = { "twohand", 20034, 1248805 }, weapon = false }),
+	restosha = Copy(HEALER, { back = { "back", 25084, 20014 }, chest = { "chest", 20028, 252487 }, hands = { "hands", 252487, 13948 }, feet = { "feet", 252487, { 20024, 13890 } }, weapon = { "weapon", 23803, 1248757 }, offhand = { "offhand", 1219579 } }),
 	-- Intellect is worth more here than for the others (Arcane Blast, Arcane Mind)
 	arcane = Copy(CASTER, { chest = { "chest", 20028, 252487 }, hands = { "hands", 1213626, { 13948, 252487 } }, head = { "head", 18329, 18330 }, legs = { "legs", 18329, { 18330, 252487 } }, feet = { "feet", 252487, 20020 } }),
 	fire = Copy(CASTER, { head = { "head", 18330, 18329 }, legs = { "legs", 18330, { 252487, 18329 } } }),
@@ -916,7 +922,7 @@ D.CONS_NEEDS = {
 	disc = HEAL_NEEDS,
 	holypri = { "flask_mana", "elixir_heal", "elixir_mp5", "elixir_spi", "elixir_int", "drink_heal", "food_int", "drink_spi", "oil_mana", "scroll_spi", "scroll_int", "potion_mender", "potion_mana", "rune_mana", "potion_health" },
 	shadow = Caster("elixir_shadow"), ele = Caster("elixir_nature", "elixir_mp5"),
-	enh = { "flask_spell", "elixir_str", "elixir_agi", "buff_str", "buff_blasted", "food_str", "stone", "scroll_str", "scroll_agi", "potion_ap", "potion_mana", "rune_mana", "potion_health" },
+	enh = { "flask_spell", "elixir_str", "elixir_agi", "elixir_spell", "elixir_nature", "buff_ap", "buff_str", "buff_blasted", "food_str", "stone", "scroll_str", "scroll_agi", "potion_ap", "potion_mana", "rune_mana", "potion_health" },
 	restosha = HEAL_NEEDS,
 	arcane = Caster("elixir_mp5", "staff_arcane"), fire = Caster("elixir_fire", "staff_fire"), frost = Caster("elixir_frost", "elixir_mp5", "staff_frost"),
 	aff = Caster("elixir_shadow"), demo = Caster("elixir_shadow", "elixir_fire"), destro = Caster("elixir_fire"),
@@ -931,7 +937,7 @@ Known("flask_feral", { { 274274, 2 }, { 13510, 1 } })
 -- what to have at least, out of the list above (asked in game): D.CONS_REC_LEVEL while levelling, D.CONS_REC_RAID to take
 -- to the raids at 60. Levelling: food, the weapon, the main elixir and potions. Raids: also a flask and the other
 -- elixirs that count. Left out: Intellect and Spirit elixirs (they don't add to the class buffs), runes, scrolls.
--- Enhancement has no stone here: it isn't sure that a stone and the shaman's own weapon imbue go together.
+-- Enhancement: at 60 the stone goes on top of Windfury Weapon, the two work together.
 local WARRIOR_LEVEL, WARRIOR_RAID = { "food_str", "stone", "elixir_str", "potion_health" }, { "flask_dps", "elixir_str", "elixir_agi", "food_str", "stone", "potion_rage", "potion_health" }
 local HUNTER_LEVEL, HUNTER_RAID = { "food_agi", "elixir_agi", "potion_health", "potion_mana" }, { "flask_dps", "elixir_agi", "food_agi", "potion_mana", "potion_health" }
 local ROGUE_LEVEL, ROGUE_RAID = { "food_agi", "poison", "elixir_agi", "potion_health" }, { "flask_dps", "elixir_agi", "elixir_str", "food_agi", "poison", "potion_health" }
@@ -959,7 +965,7 @@ D.CONS_REC_RAID = {
 	bm = HUNTER_RAID, mm = HUNTER_RAID, sv = { "flask_dps", "elixir_agi", "food_agi", "stone", "potion_mana", "potion_health" },
 	assa = ROGUE_RAID, combat = ROGUE_RAID, sub = ROGUE_RAID,
 	disc = HEAL_RAID, holypri = HEAL_RAID, shadow = CasterRaid("elixir_shadow"),
-	ele = CasterRaid("elixir_nature"), enh = { "flask_spell", "elixir_str", "elixir_agi", "food_str", "potion_mana", "potion_health" }, restosha = HEAL_RAID,
+	ele = CasterRaid("elixir_nature"), enh = { "flask_spell", "elixir_str", "elixir_agi", "food_str", "stone", "potion_mana", "potion_health" }, restosha = HEAL_RAID,
 	arcane = CasterRaid("elixir_mp5"), fire = CasterRaid("elixir_fire"), frost = CasterRaid("elixir_frost"),
 	aff = CasterRaid("elixir_shadow"), demo = CasterRaid("elixir_shadow"), destro = CasterRaid("elixir_fire"), balance = CasterRaid("elixir_nature"),
 	cat = { "flask_feral", "elixir_agi", "elixir_str", "food_agi", "stone", "potion_health" },
