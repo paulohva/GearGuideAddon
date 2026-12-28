@@ -763,6 +763,7 @@ end
 -- one list, a line per kind of consumable (asked in game): what the character has with how many, or, when it has none,
 -- the best one and a low-cost one
 local function ConsName(c) return QualityColor(c.quality) .. (c.name or ("item " .. c.id)) .. "|r" end
+-- marks the recommended kinds in the list; not on the box above it, where it was confusing (asked in game)
 local STAR = "|TInterface\\TargetingFrame\\UI-RaidTargetingIcon_1:14:14|t "
 local ICON_REC = "Interface\\Icons\\INV_Misc_Bag_10"
 -- the ones to have at least, on top of the tab (asked in game): the minimum while levelling, what to take to raids at 60
@@ -789,7 +790,7 @@ local function ConsRecommended(p, rows, stack, groups)
 	local all = have == #list
 	Item({
 		icon = ICON_REC, color = all and COLOR.good or COLOR.mid, state = all and CHECK or nil,
-		title = STAR .. (raid and T("Recomendado para levar às raides", "Recommended to take to raids") or string.format(T("Mínimo recomendado no nível %d", "Recommended minimum at level %d"), p.level))
+		title = (raid and T("Recomendado para levar às raides", "Recommended to take to raids") or string.format(T("Mínimo recomendado no nível %d", "Recommended minimum at level %d"), p.level))
 			.. "  |cffd8d8d8" .. string.format(T("tem %d de %d", "have %d of %d"), have, #list) .. "|r",
 		text = table.concat(lines, "\n"),
 		sub = raid and T("O resto da lista é um ganho a mais.", "The rest of the list is a bonus on top.")
@@ -883,6 +884,9 @@ local function CapLine(p)
 		else
 			parts[#parts + 1] = string.format(p.outside and T("Acerto do equipamento: %s%s%%|r de %s%% (chefes de masmorra)", "Hit from gear: %s%s%%|r of %s%% (dungeon bosses)")
 				or T("Acerto do equipamento: %s%s%%|r de %s%% (chefes de raide)", "Hit from gear: %s%s%%|r of %s%% (raid bosses)"), color, ns.Num(hit), ns.Num(hitCap))
+			if (p.talentOff or 0) > 0 then
+				parts[#parts + 1] = string.format(T("Mão secundária: +%s%% dos talentos", "Off hand: +%s%% from talents"), ns.Num(p.talentOff))
+			end
 		end
 	end
 	local defCap = ns.Cap(p, "def")

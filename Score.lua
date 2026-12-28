@@ -144,7 +144,12 @@ local function Cap(p, key)
 		local goal = ns.HitGoal(p)
 		return math.max(0, p.talentHit and goal - p.talentHit or c.cap - (c.base - goal)), c.after
 	end
-	return p.outside and math.min(c.cap, D.OUTSIDE.def) or c.cap, c.after
+	if key == "def" then
+		local cap = p.outside and math.min(c.cap, D.OUTSIDE.def) or c.cap
+		-- fewer points in the talent than the usual build: the gear has to give the rest
+		return p.talentDef and c.talents and cap + c.talents - p.talentDef or cap, c.after
+	end
+	return c.cap, c.after
 end
 ns.Cap = Cap
 
