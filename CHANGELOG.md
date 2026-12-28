@@ -2,6 +2,22 @@
 
 All notable changes to Well Geared (called GearGuide before 1.3.0) are listed here.
 
+## 1.6.4
+
+- Shaman: stat values reviewed for level 60 in the three specs. Elemental values haste as much as crit, and spell piercing
+  counts. Enhancement values hit, expertise (up to 6.5%), crit and Intellect more, and spell damage counts. Restoration
+  values crit more, and haste counts.
+- Shaman: hit from Tidal Focus counts. With all 5 points, Elemental needs 12% hit from gear for raids, not 17%.
+- Shaman: the Raid gear box at level 60, as for mages and warriors.
+- Shaman: raid lists for Elemental and Enhancement, more raid items for Restoration, and more items from outside the raids
+  for the three.
+- Shaman: hit counts for nothing while levelling.
+- Shaman: Arcanum of Rapidity for Elemental's head and legs and Wisdom for the off hand, Crusader first for Enhancement's
+  weapon, Mystic Rugged Armor Kit for Restoration's hands and feet.
+- Enhancement: a sharpening stone or weightstone is among the consumables to take to raids, and spell damage, Nature damage
+  and attack power elixirs are on the list.
+- Fixed: Shadow Hunter Vosh'gajin's name in Portuguese.
+
 ## 1.6.3
 
 - Arcane mage: values reviewed for the raid build with 16 points in Fire. Spell damage comes first; damage of a single
