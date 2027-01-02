@@ -777,7 +777,23 @@ local function LowEnchant(p, list, best, worn)
 	return first or unknown
 end
 
+-- does making it take a reagent that binds when picked up (D.BOUND_REAGENT)?
+local function Bound(id)
+	local r = D.ENCH_CRAFT and D.ENCH_CRAFT[id]
+	for _, m in ipairs(r and r.mats or {}) do if D.BOUND_REAGENT[m[1]] then return true end end
+	return false
+end
+
+-- when the best one takes such a reagent: the list's next option that doesn't and goes on the worn item; nil otherwise
+local function UnboundEnchant(p, best, alts, worn)
+	if not Bound(best) then return nil end
+	for _, id in ipairs(alts) do
+		if not Bound(id) and Fits(p, id, worn and worn.link) then return id end
+	end
+end
+
 -- one row per slot the spec enchants and the character wears there:
+--   unbound = a second best, without reagents that bind when picked up (nil when the best has none, or is on the item);
 --   low = the low-cost suggestion (nil when the slot has none);
 --   state = "none" (no enchant) | "best" | "low" (one of the low-cost ones) | "alt" (another option of the list) |
 --   "other" (an enchant we don't recognize); text = its line;
@@ -831,6 +847,7 @@ function ns.Enchants(p)
 					end
 				end
 			end
+			if row.state ~= "best" then row.unbound = UnboundEnchant(p, best, alts, worn) end
 			out[#out + 1] = row
 		end
 	end
@@ -860,6 +877,7 @@ function ns.EnchantsWaiting(list)
 	for _, e in ipairs(list) do
 		Need(e.link)
 		Enchant(e.best)
+		Enchant(e.unbound)
 		for _, id in ipairs(e.lows) do Enchant(id) end
 	end
 	return waiting, total

@@ -752,7 +752,9 @@ local function EnchantTab(p)
 			color = (e.state == "low" and COLOR.easy) or ((e.link and e.state ~= "best") and COLOR.warn) or COLOR.gray,
 			title = ns.SlotName(e.slot) .. "  " .. state,
 			-- both on the same font size, told apart by the label's color (green best, blue low cost)
+			-- the best one takes a reagent that binds when picked up: a second one without it (asked in game)
 			text = (EnchantLine(T("Ótimo:", "Best:"), "|cff40ff40", e.best) or "")
+				.. (e.unbound and ("\n" .. EnchantLine(T("Ótimo sem material vinculado:", "Best without soulbound reagents:"), "|cff40ff40", e.unbound, false, e.now == e.unbound)) or "")
 				.. "\n" .. (EnchantLine(T("Baixo custo:", "Low cost:"), "|cff66b3ff", e.state == "low" and e.now or e.low, true, e.state == "low")
 					or ("|cff66b3ff" .. T("Baixo custo:", "Low cost:") .. "|r |cff808080"
 						.. (#e.lows > 0 and (ns.HasPrices() and T("nenhum até 2 de ouro para este item", "none up to 2 gold for this item") or T("nenhum que sirva neste item", "none that goes on this item")) or T("nenhum para este espaço", "none for this slot")) .. "|r")),

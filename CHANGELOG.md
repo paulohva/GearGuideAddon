@@ -2,6 +2,12 @@
 
 All notable changes to Well Geared (called GearGuide before 1.3.0) are listed here.
 
+## 1.6.5
+
+- Enchants: when the best enchant takes a soulbound reagent, like Blood of Heroes, a second one without it shows right
+  below. It is marked as applied when it is the one on the item.
+- Elemental shaman: Mighty Spell Power is that second option for staves.
+
 ## 1.6.4
 
 - Shaman: stat values reviewed for level 60 in the three specs. Elemental values haste as much as crit, and spell piercing

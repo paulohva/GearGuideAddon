@@ -536,6 +536,12 @@ D.ENCH = {
 	[18182] = { item = true, en = "Chromatic Mantle of the Dawn", fx = P("+5 em todas as resistências", "+5 all resistances"), how = P("Argent Dawn", "Argent Dawn") },
 }
 
+-- reagents that bind when picked up: they can't be bought, so an enchant that takes one gets a second option next to
+-- it, without them (ns.Enchants, asked in game)
+D.BOUND_REAGENT = {
+	[12735] = true, [12753] = true, [12938] = true, [13180] = true, -- Frayed Abomination Stitching, Skin of Shadow, Blood of Heroes, Stratholme Holy Water
+}
+
 -- slots of the enchant tables: equipment slot id and name key
 D.ENCH_SLOT = {
 	head = 1, neck = 2, shoulder = 3, back = 15, chest = 5, wrist = 9, hands = 10, legs = 7, feet = 8,
@@ -543,7 +549,7 @@ D.ENCH_SLOT = {
 }
 
 -- per spec: { slot, best, alt } (alt, an id or a list of them, the better first = the list's other option: often as dear as the best, so the window only uses it
--- to recognize it on the item; the low-cost suggestion is D.ENCH_LOW)
+-- to recognize it on the item, and in place of a best one that takes a bound reagent; the low-cost suggestion is D.ENCH_LOW)
 local CASTER = {
 	{ "head", 18330 }, { "neck", 1249057 }, { "back", 25084, 20014 }, { "chest", 252487, 20025 },
 	{ "wrist", 1220624, 1248661 }, { "hands", 252487, 13948 }, { "legs", 18330, 252487 }, { "feet", 252487, 1328948 },
@@ -604,7 +610,7 @@ D.ENCHANTS = {
 	disc = Copy(HEALER, { head = { "head", 18330, 11645 }, chest = { "chest", 20028, 20025 }, wrist = { "wrist", 23802, 23801 }, offhand = { "offhand", 1219579 } }),
 	holypri = Copy(HEALER, { chest = { "chest", 20025, 20028 }, wrist = { "wrist", 23802, 23801 } }),
 	shadow = Copy(CASTER, { back = { "back", 20014, 13794 }, hands = { "hands", 252487, 13948 }, feet = { "feet", 252487, 20020 }, weapon = { "weapon", 23804, 1248805 }, head = { "head", 18330, 11649 } }),
-	ele = Copy(CASTER, { head = { "head", 18329, 18330 }, legs = { "legs", 18329, { 18330, 252487 } }, hands = { "hands", 1248645, 252487 }, feet = { "feet", 252487, 20020 }, weapon = { "weapon", 1248805, 23804 }, offhand = { "offhand", 1219579 }, twohand = { "twohand", 1219580 } }),
+	ele = Copy(CASTER, { head = { "head", 18329, 18330 }, legs = { "legs", 18329, { 18330, 252487 } }, hands = { "hands", 1248645, 252487 }, feet = { "feet", 252487, 20020 }, weapon = { "weapon", 1248805, 23804 }, offhand = { "offhand", 1219579 } }),
 	enh = Copy(STRENGTH, { head = { "head", 18329, 11645 }, legs = { "legs", 18329, 252488 }, back = { "back", 1219587, 25084 }, hands = { "hands", 1248640, 13948 }, feet = { "feet", 20023, 252488 }, twohand = { "twohand", 20034, 1248805 }, weapon = false }),
 	restosha = Copy(HEALER, { back = { "back", 25084, 20014 }, chest = { "chest", 20028, 252487 }, hands = { "hands", 252487, 13948 }, feet = { "feet", 252487, { 20024, 13890 } }, weapon = { "weapon", 23803, 1248757 }, offhand = { "offhand", 1219579 } }),
 	-- Intellect is worth more here than for the others (Arcane Blast, Arcane Mind)
