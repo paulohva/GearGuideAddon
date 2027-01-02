@@ -11,6 +11,7 @@ what is in your bags and bank, your class, level and talents, and shows:
   Set bonuses count, and items that only pay off together are shown as one swap.
 - **Enchants:** for each slot, the best enchant and a low-cost one, with what it does and how to get it: the
   Enchanting skill, where the formula comes from, the reagents and their cost, and the ready scroll's auction price.
+  When the best one takes a soulbound reagent, a second one without it shows below.
   The low-cost one is an enchant for sale ready on the auction house when there is any (with Auctionator).
 - **Gear:** upgrades. From level 58, the Tier 0 and 0.5 sets first: every Tier 0.5 piece you don't have yet, the part
   of the quest chain that gives it and the Tier 0 piece it takes (green when you have it, red with where it drops);
